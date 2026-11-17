@@ -1,0 +1,67 @@
+# 操作系统
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# 编辑器 / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 环境变量与本地配置（可能含 API Key，禁止提交）
+.env
+.env.*
+!.env.example
+*.local
+config.local.*
+*.secret.*
+
+# Node / 前端
+node_modules/
+dist/
+build/
+.next/
+.nuxt/
+out/
+coverage/
+*.log
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Python / 后端
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# 构建与打包产物
+bin/
+obj/
+Release/
+Debug/
+*.exe
+*.msi
+*.dll
+*.pdb
+*.zip
+
+# 运行时数据（试卷、作答记录、模型输出、用户素材等）
+data/
+storage/
+uploads/
+*.sqlite
+*.sqlite3
+*.db
+
+# 截图与临时文件
+.screenshots/
+tmp/
+temp/
+*.tmp
