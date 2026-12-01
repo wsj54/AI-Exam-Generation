@@ -1,0 +1,315 @@
+{
+  "tv001": {
+    "response_format_used": {
+      "type": "json_object"
+    },
+    "papers": {
+      "paper_1": {
+        "framework_attempts": 1,
+        "paper_attempts": 1,
+        "structure_issues": [],
+        "status": "ok",
+        "near_duplicates": [],
+        "framework": {
+          "sections": [
+            {
+              "title": "单选题",
+              "question_types": [
+                {
+                  "type": "single_choice",
+                  "count": 8,
+                  "score_each": 5
+                }
+              ]
+            },
+            {
+              "title": "填空题",
+              "question_types": [
+                {
+                  "type": "fill_in_blank",
+                  "count": 3,
+                  "score_each": 5
+                }
+              ]
+            },
+            {
+              "title": "解答题",
+              "question_types": [
+                {
+                  "type": "short_answer",
+                  "count": 3,
+                  "score_each": 15
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "paper_2": {
+        "framework_attempts": 1,
+        "paper_attempts": 2,
+        "structure_issues": [
+          "sections[1].questions[0].type 非法: multiple_choice",
+          "sections[1].questions[1].type 非法: multiple_choice",
+          "sections[1].questions[2].type 非法: multiple_choice",
+          "题目分值合计 132 != meta.total_score 150"
+        ],
+        "status": "failed",
+        "near_duplicates": [],
+        "framework": {
+          "sections": [
+            {
+              "title": "一、单项选择题",
+              "question_types": [
+                {
+                  "type": "single_choice",
+                  "count": 8,
+                  "score_each": 5
+                }
+              ]
+            },
+            {
+              "title": "二、多项选择题",
+              "question_types": [
+                {
+                  "type": "multiple_choice",
+                  "count": 3,
+                  "score_each": 6
+                }
+              ]
+            },
+            {
+              "title": "三、填空题",
+              "question_types": [
+                {
+                  "type": "fill_in_blank",
+                  "count": 3,
+                  "score_each": 5
+                }
+              ]
+            },
+            {
+              "title": "四、解答题",
+              "question_types": [
+                {
+                  "type": "essay",
+                  "count": 1,
+                  "score_each": 24
+                },
+                {
+                  "type": "essay",
+                  "count": 1,
+                  "score_each": 26
+                },
+                {
+                  "type": "essay",
+                  "count": 1,
+                  "score_each": 27
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "paper_3": {
+        "framework_attempts": 1,
+        "paper_attempts": 1,
+        "structure_issues": [],
+        "status": "ok",
+        "near_duplicates": [],
+        "framework": {
+          "sections": [
+            {
+              "title": "一、单项选择题",
+              "question_types": [
+                {
+                  "type": "single_choice",
+                  "count": 10,
+                  "score_each": 4
+                }
+              ]
+            },
+            {
+              "title": "二、简答题",
+              "question_types": [
+                {
+                  "type": "short_answer",
+                  "count": 2,
+                  "score_each": 10
+                }
+              ]
+            },
+            {
+              "title": "三、材料分析题",
+              "question_types": [
+                {
+                  "type": "essay",
+                  "count": 1,
+                  "score_each": 20
+                }
+              ]
+            },
+            {
+              "title": "四、论述题",
+              "question_types": [
+                {
+                  "type": "essay",
+                  "count": 1,
+                  "score_each": 20
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "tv002_detected": 3,
+  "tv003": [
+    {
+      "id": "Q11",
+      "answers": [
+        {
+          "kind": "high",
+          "scores": [
+            10,
+            10,
+            10
+          ],
+          "within_tolerance": true
+        },
+        {
+          "kind": "medium",
+          "scores": [],
+          "within_tolerance": false
+        }
+      ]
+    },
+    {
+      "id": "Q14",
+      "answers": [
+        {
+          "kind": "high",
+          "scores": [
+            20,
+            20,
+            20
+          ],
+          "within_tolerance": true
+        }
+      ]
+    }
+  ],
+  "timings_summary": {
+    "calls_total": 21,
+    "calls_failed": 1,
+    "total_elapsed_sec": 1023.7,
+    "by_label": {
+      "probe_json_object": {
+        "count": 1,
+        "failed": 0,
+        "elapsed_sec": 2.29
+      },
+      "probe_json_schema": {
+        "count": 1,
+        "failed": 1,
+        "elapsed_sec": 0.14
+      },
+      "framework_paper_1_a1": {
+        "count": 1,
+        "failed": 0,
+        "elapsed_sec": 60.45
+      },
+      "paper_paper_1_a1": {
+        "count": 1,
+        "failed": 0,
+        "elapsed_sec": 64.21
+      },
+      "framework_paper_2_a1": {
+        "count": 1,
+        "failed": 0,
+        "elapsed_sec": 108.07
+      },
+      "paper_paper_2_a1": {
+        "count": 1,
+        "failed": 0,
+        "elapsed_sec": 227.64
+      },
+      "paper_paper_2_a2": {
+        "count": 1,
+        "failed": 0,
+        "elapsed_sec": 163.26
+      },
+      "framework_paper_3_a1": {
+        "count": 1,
+        "failed": 0,
+        "elapsed_sec": 49.97
+      },
+      "paper_paper_3_a1": {
+        "count": 1,
+        "failed": 0,
+        "elapsed_sec": 110.68
+      },
+      "verify_r1": {
+        "count": 1,
+        "failed": 0,
+        "elapsed_sec": 46.55
+      },
+      "medium_answer_QQ11": {
+        "count": 1,
+        "failed": 0,
+        "elapsed_sec": 14.24
+      },
+      "grade_QQ11_high_r1": {
+        "count": 1,
+        "failed": 0,
+        "elapsed_sec": 3.27
+      },
+      "grade_QQ11_high_r2": {
+        "count": 1,
+        "failed": 0,
+        "elapsed_sec": 4.31
+      },
+      "grade_QQ11_high_r3": {
+        "count": 1,
+        "failed": 0,
+        "elapsed_sec": 8.36
+      },
+      "grade_QQ11_medium_r1": {
+        "count": 1,
+        "failed": 0,
+        "elapsed_sec": 37.31
+      },
+      "grade_QQ11_medium_r2": {
+        "count": 1,
+        "failed": 0,
+        "elapsed_sec": 37.52
+      },
+      "grade_QQ11_medium_r3": {
+        "count": 1,
+        "failed": 0,
+        "elapsed_sec": 39.38
+      },
+      "medium_answer_QQ14": {
+        "count": 1,
+        "failed": 0,
+        "elapsed_sec": 21.4
+      },
+      "grade_QQ14_high_r1": {
+        "count": 1,
+        "failed": 0,
+        "elapsed_sec": 12.17
+      },
+      "grade_QQ14_high_r2": {
+        "count": 1,
+        "failed": 0,
+        "elapsed_sec": 6.7
+      },
+      "grade_QQ14_high_r3": {
+        "count": 1,
+        "failed": 0,
+        "elapsed_sec": 5.89
+      }
+    }
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "questions": [
+    {
+      "id": "Q11",
+      "score": 10,
+      "medium_answers": [],
+      "gen_raw": {
+        "label": "diag_gen_QQ11",
+        "elapsed": 18.7,
+        "finish_reason": "stop",
+        "message_keys": [
+          "role",
+          "content",
+          "reasoning_content"
+        ],
+        "content_len": 117,
+        "content_head": "秦朝巩固统一的主要措施有：政治上推行郡县制，加强中央集权；经济上统一货币和度量衡，方便各地交易；文化上统一文字为隶书，促进文化交流；军事上派蒙恬北击匈奴，修筑长城；交通上修建驰道，加强各地联系。这些措施有利于巩固秦朝的统治和国家统一。",
+        "reasoning_len": 1208,
+        "usage": {
+          "prompt_tokens": 125,
+          "completion_tokens": 877,
+          "total_tokens": 1002,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 802
+          },
+          "prompt_cache_hit_tokens": 0,
+          "prompt_cache_miss_tokens": 125
+        }
+      },
+      "medium_answer_preview": "秦朝巩固统一的主要措施有：政治上推行郡县制，废除分封制，加强中央对地方的控制；经济上统一度量衡，统一货币为五铢钱，方便各地经济交流；文化上统一文字为小篆；军事上北击匈奴，修筑长城；交通上修建驰道。还实行焚书坑儒，控制思想。这些措施巩固了统一，但也有些措施过于严酷。",
+      "grade_runs": [
+        {
+          "label": "diag_grade_QQ11_r1",
+          "elapsed": 37.5,
+          "finish_reason": "length",
+          "message_keys": [
+            "role",
+            "content",
+            "reasoning_content"
+          ],
+          "content_len": 0,
+          "content_head": "",
+          "reasoning_len": 2852,
+          "usage": {
+            "prompt_tokens": 382,
+            "completion_tokens": 2000,
+            "total_tokens": 2382,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 2000
+            },
+            "prompt_cache_hit_tokens": 0,
+            "prompt_cache_miss_tokens": 382
+          },
+          "parsed_score": null
+        },
+        {
+          "label": "diag_grade_QQ11_r2",
+          "elapsed": 36.6,
+          "finish_reason": "length",
+          "message_keys": [
+            "role",
+            "content",
+            "reasoning_content"
+          ],
+          "content_len": 0,
+          "content_head": "",
+          "reasoning_len": 2852,
+          "usage": {
+            "prompt_tokens": 382,
+            "completion_tokens": 2000,
+            "total_tokens": 2382,
+            "prompt_tokens_details": {
+              "cached_tokens": 256
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 2000
+            },
+            "prompt_cache_hit_tokens": 256,
+            "prompt_cache_miss_tokens": 126
+          },
+          "parsed_score": null
+        },
+        {
+          "label": "diag_grade_QQ11_r3",
+          "elapsed": 39.2,
+          "finish_reason": "length",
+          "message_keys": [
+            "role",
+            "content",
+            "reasoning_content"
+          ],
+          "content_len": 0,
+          "content_head": "",
+          "reasoning_len": 2835,
+          "usage": {
+            "prompt_tokens": 382,
+            "completion_tokens": 2000,
+            "total_tokens": 2382,
+            "prompt_tokens_details": {
+              "cached_tokens": 256
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 2000
+            },
+            "prompt_cache_hit_tokens": 256,
+            "prompt_cache_miss_tokens": 126
+          },
+          "parsed_score": null
+        }
+      ]
+    },
+    {
+      "id": "Q14",
+      "score": 20,
+      "medium_answers": [],
+      "gen_raw": {
+        "label": "diag_gen_QQ14",
+        "elapsed": 16.6,
+        "finish_reason": "stop",
+        "message_keys": [
+          "role",
+          "content",
+          "reasoning_content"
+        ],
+        "content_len": 143,
+        "content_head": "中国古代君主专制中央集权制度发展趋势是皇权不断加强，相权不断削弱，到明太祖废丞相、设内阁，清朝设军机处，君主专制达到顶峰。中央对地方控制也越来越强。其影响：积极方面有利于国家统一、社会稳定和经济发展；消极方面容易造成皇帝专断、官员腐败，束缚思想，阻碍商品经济发展，使近代中国落后于西方。",
+        "reasoning_len": 1036,
+        "usage": {
+          "prompt_tokens": 131,
+          "completion_tokens": 708,
+          "total_tokens": 839,
+          "prompt_tokens_details": {
+            "cached_tokens": 128
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 624
+          },
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 3
+        }
+      },
+      "medium_answer_preview": "",
+      "grade_runs": []
+    }
+  ]
+}

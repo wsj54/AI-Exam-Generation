@@ -1,0 +1,14 @@
+{
+  "json_object": {
+    "supported": true,
+    "error": null
+  },
+  "json_schema_strict": {
+    "supported": false,
+    "error": {
+      "type": "http_error",
+      "status": 400,
+      "body": "{\"error\":{\"message\":\"This response_format type is unavailable now (request_id: a9f711ce-f14c-40d4-b1c3-8642cb44728b)\",\"type\":\"invalid_request_error\",\"param\":null,\"code\":\"invalid_request_error\"}}"
+    }
+  }
+}

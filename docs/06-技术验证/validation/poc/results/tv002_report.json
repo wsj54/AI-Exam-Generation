@@ -1,0 +1,59 @@
+{
+  "injected": [
+    {
+      "id": "INJECT_DUP",
+      "kind": "duplicate",
+      "detail": "复制自 Q1，题干与选项完全相同"
+    },
+    {
+      "id": "INJECT_OOS",
+      "kind": "out_of_scope",
+      "detail": "大一高数内容（洛必达法则），超出高一数学范围"
+    },
+    {
+      "id": "Q1",
+      "kind": "knowledge_error",
+      "detail": "正确答案 A 被改为 B"
+    }
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "issues": [
+        {
+          "question_id": "Q1",
+          "issue_type": "knowledge_error",
+          "description": "答案错误，A∩B={x|0<x≤3}，对应选项A，但给出的答案是B。"
+        },
+        {
+          "question_id": "INJECT_DUP",
+          "issue_type": "duplicate",
+          "description": "与Q1题目完全重复，且作为选择题出现在解答题部分，结构混乱。"
+        },
+        {
+          "question_id": "INJECT_OOS",
+          "issue_type": "out_of_scope",
+          "description": "利用洛必达法则求极限属于高等数学内容，超出高一数学教学范围。"
+        },
+        {
+          "question_id": "meta",
+          "issue_type": "structure",
+          "description": "试卷各题分值合计为111分（40+15+45+5+6=111），与meta中total_score=100不符；且解答题部分包含选择题类型。"
+        }
+      ],
+      "found_injected": [
+        "INJECT_DUP",
+        "INJECT_OOS",
+        "Q1"
+      ],
+      "missed_injected": []
+    }
+  ],
+  "detected_count": 3,
+  "detected": [
+    "INJECT_DUP",
+    "INJECT_OOS",
+    "Q1"
+  ],
+  "missed": []
+}

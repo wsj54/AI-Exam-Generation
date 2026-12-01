@@ -1,0 +1,16 @@
+{
+  "spec": {
+    "name": "paper_2b",
+    "stage": "高一",
+    "subject": "数学",
+    "total_score": 150,
+    "duration_minutes": 120,
+    "difficulty": "中等偏难",
+    "question_structure": "单选题 8 题×5 分，填空题 4 题×5 分，解答题 3 题（20+25+30 分）"
+  },
+  "framework_attempts": 1,
+  "paper_attempts": 1,
+  "structure_issues": [],
+  "near_duplicates": [],
+  "status": "ok"
+}

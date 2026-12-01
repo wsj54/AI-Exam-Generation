@@ -1,0 +1,37 @@
+{
+  "summary": {
+    "calls_total": 2,
+    "calls_failed": 0,
+    "total_elapsed_sec": 278.8,
+    "by_label": {
+      "extra_framework_a1": {
+        "count": 1,
+        "failed": 0,
+        "elapsed_sec": 60.58
+      },
+      "extra_paper_a1": {
+        "count": 1,
+        "failed": 0,
+        "elapsed_sec": 218.26
+      }
+    }
+  },
+  "raw": [
+    {
+      "label": "extra_framework_a1",
+      "attempt": 1,
+      "elapsed_sec": 60.58,
+      "ok": true,
+      "prompt_tokens": 284,
+      "completion_tokens": 3037
+    },
+    {
+      "label": "extra_paper_a1",
+      "attempt": 1,
+      "elapsed_sec": 218.26,
+      "ok": true,
+      "prompt_tokens": 757,
+      "completion_tokens": 15543
+    }
+  ]
+}

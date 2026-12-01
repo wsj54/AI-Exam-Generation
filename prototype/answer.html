@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>答卷详情 · AI 试卷工坊</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-page="answer" >
+  <aside class="app-nav">
+    <div class="nav-brand"><span class="ic ic-lg" data-icon="library"></span><div><b>AI 试卷工坊</b><i>个人自测工具</i></div></div>
+    <a class="nav-cta" href="generate.html"><span class="ic" data-icon="plus"></span>新建出卷</a>
+    <nav class="nav-links">
+      <a href="index.html" data-nav="index"><span class="ic" data-icon="library"></span>试卷库</a>
+      <a href="settings.html" data-nav="settings"><span class="ic" data-icon="settings"></span>设置</a>
+    </nav>
+    <div class="nav-foot">v0.1 交互原型 · mock 数据</div>
+  </aside>
+  <main class="app-content" id="view">
+    <!-- 页面内容仅写在此（由 answer.js 按答卷状态渲染：判分中 / 待判分 / 已判分） -->
+  </main>
+  <button class="ai-fab" id="aiFab" aria-label="AI 对话"><span class="ic" data-icon="sparkles"></span></button>
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="ai-drawer" id="aiDrawer" aria-hidden="true">
+    <header class="drawer-head"><span class="ic" data-icon="sparkles"></span><b>AI 助手</b><span class="drawer-sub" id="drawerSub"></span><button type="button" class="icon-btn" id="drawerClear" aria-label="清空对话" hidden><span class="ic" data-icon="trash"></span></button><button type="button" class="icon-btn" id="drawerClose" aria-label="关闭"><span class="ic" data-icon="x"></span></button></header>
+    <div class="guard-banner" id="guardBanner" hidden><span class="ic" data-icon="shield"></span>作答期求助模式：只解释题意与概念，不提供答案与解题思路</div>
+    <div class="drawer-msgs" id="drawerMsgs"></div>
+    <label class="ctx-row" id="ctxRow"><input type="checkbox" id="ctxCheck"><span>附带当前试卷内容进入上下文</span></label>
+    <form class="drawer-input" id="drawerForm"><input id="drawerText" placeholder="输入消息…" autocomplete="off"><button class="btn btn-primary btn-icon" type="submit" aria-label="发送"><span class="ic" data-icon="send"></span></button></form>
+  </aside>
+  <div class="toast-wrap" id="toastWrap"></div>
+  <div class="modal-root" id="modalRoot" hidden></div>
+  <script src="mock.js"></script>
+  <script src="api.js"></script>
+  <script src="shell.js"></script>
+  <script src="answer.js"></script>
+</body>
+</html>

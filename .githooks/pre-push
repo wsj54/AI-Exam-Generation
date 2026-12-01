@@ -1,0 +1,123 @@
+#!/bin/sh
+# 版本钩子：推送到 origin 的 main 之前，确保 VERSION 已递增并打好发布标签。
+# 钩子一旦改动任何内容就中止本次推送，请按提示重新执行 git push --follow-tags。
+
+set -u
+
+REMOTE=${1:-}
+ZERO=0000000000000000000000000000000000000000
+
+info() { printf '[版本钩子] %s\n' "$*" >&2; }
+fail() { info "$*"; exit 1; }
+
+# 比较两个语义化版本：输出 1 表示 a>b，-1 表示 a<b，0 表示相等
+ver_compare() {
+  awk -v a="$1" -v b="$2" 'BEGIN {
+    na = split(a, x, "."); nb = split(b, y, ".")
+    for (i = 1; i <= 3; i++) {
+      av = (i <= na) ? x[i] + 0 : 0
+      bv = (i <= nb) ? y[i] + 0 : 0
+      if (av > bv) { print 1; exit }
+      if (av < bv) { print -1; exit }
+    }
+    print 0
+  }'
+}
+
+# 按 patch/minor/major 计算下一个版本号
+next_version() {
+  v=$1
+  level=$2
+  major=$(printf '%s' "$v" | cut -d. -f1)
+  minor=$(printf '%s' "$v" | cut -d. -f2)
+  patch=$(printf '%s' "$v" | cut -d. -f3)
+  case "$level" in
+    major) printf '%s.0.0\n' "$((major + 1))" ;;
+    minor) printf '%s.%s.0\n' "$major" "$((minor + 1))" ;;
+    *)     printf '%s.%s.%s\n' "$major" "$minor" "$((patch + 1))" ;;
+  esac
+}
+
+# 交互式询问递增类型；非交互环境（CI、批量脚本）默认 patch
+ask_bump() {
+  answer=""
+  if [ -t 1 ] && [ -r /dev/tty ]; then
+    printf '[版本钩子] 当前版本 %s 已发布，选择递增类型 [patch/minor/major，回车 = patch]：' "$1" > /dev/tty
+    read -r answer < /dev/tty || answer=""
+  else
+    info "检测到非交互环境，按默认 patch 递增。"
+  fi
+  case "$answer" in
+    major|M|Major) printf 'major\n' ;;
+    minor|m|Minor) printf 'minor\n' ;;
+    *)             printf 'patch\n' ;;
+  esac
+}
+
+# 只拦截推送到 origin 的 main 分支
+[ "$REMOTE" = "origin" ] || exit 0
+
+MAIN_SHA=""
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ -n "${local_ref:-}" ] || continue
+  [ "$local_sha" = "$ZERO" ] && continue
+  if [ "$local_ref" = "refs/heads/main" ] && [ "$remote_ref" = "refs/heads/main" ]; then
+    MAIN_SHA=$local_sha
+  fi
+done
+
+[ -n "$MAIN_SHA" ] || exit 0
+
+[ -f VERSION ] || fail "找不到 VERSION 文件，无法校验版本号。"
+CUR=$(tr -d ' \t\r\n' < VERSION)
+printf '%s\n' "$CUR" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || fail "VERSION 内容不是合法的语义化版本：$CUR"
+
+HEAD_SHA=$(git rev-parse HEAD)
+[ "$HEAD_SHA" = "$MAIN_SHA" ] || fail "要推送的 main ($MAIN_SHA) 与当前 HEAD ($HEAD_SHA) 不一致，请先切换到最新 main。"
+
+TAG=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)
+
+# 首次发布：还没有任何发布标签
+if [ -z "$TAG" ]; then
+  git tag -a "v$CUR" -m "v$CUR" || fail "创建标签 v$CUR 失败。"
+  info "未发现发布标签，已创建首个版本标签 v$CUR。"
+  info "请重新执行：git push --follow-tags"
+  exit 1
+fi
+
+TAG_VER=${TAG#v}
+CMP=$(ver_compare "$CUR" "$TAG_VER")
+
+if [ "$CMP" -lt 0 ]; then
+  fail "VERSION ($CUR) 低于最近发布标签 $TAG，拒绝推送。"
+fi
+
+AHEAD=$(git rev-list --count "$TAG..$MAIN_SHA")
+
+if [ "$CMP" -eq 0 ]; then
+  if [ "$AHEAD" -eq 0 ]; then
+    info "版本 $CUR 已发布，且没有待发布变更，放行推送。"
+    exit 0
+  fi
+
+  LEVEL=$(ask_bump "$CUR")
+  NEW=$(next_version "$CUR" "$LEVEL")
+  printf '%s\n' "$NEW" > VERSION
+  git add VERSION
+  git commit -m "chore(release): v$NEW" -- VERSION >/dev/null || fail "创建版本提交失败，请检查 git 状态后重试。"
+  git tag -a "v$NEW" -m "v$NEW" || fail "创建标签 v$NEW 失败。"
+  info "版本 $CUR → $NEW（$LEVEL），已提交并打标签 v$NEW。"
+  info "请重新执行：git push --follow-tags"
+  exit 1
+fi
+
+# VERSION 已被手工递增
+if [ "$AHEAD" -eq 0 ]; then
+  info "VERSION ($CUR) 高于最近标签 $TAG，且没有待发布变更，放行推送。"
+  exit 0
+fi
+
+git tag -a "v$CUR" -m "v$CUR" || fail "创建标签 v$CUR 失败。"
+info "已为 VERSION $CUR 创建发布标签 v$CUR。"
+info "请重新执行：git push --follow-tags"
+exit 1

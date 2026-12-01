@@ -1,0 +1,3 @@
+# 钩子脚本必须保持 LF，否则 Windows 下 sh 无法执行
+.githooks/* text eol=lf
+*.sh text eol=lf

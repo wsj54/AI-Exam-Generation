@@ -1,0 +1,165 @@
+{
+  "response_format_used": {
+    "type": "json_object"
+  },
+  "papers": {
+    "paper_1": {
+      "framework_attempts": 1,
+      "paper_attempts": 1,
+      "structure_issues": [],
+      "status": "ok",
+      "near_duplicates": [],
+      "framework": {
+        "sections": [
+          {
+            "title": "单选题",
+            "question_types": [
+              {
+                "type": "single_choice",
+                "count": 8,
+                "score_each": 5
+              }
+            ]
+          },
+          {
+            "title": "填空题",
+            "question_types": [
+              {
+                "type": "fill_in_blank",
+                "count": 3,
+                "score_each": 5
+              }
+            ]
+          },
+          {
+            "title": "解答题",
+            "question_types": [
+              {
+                "type": "short_answer",
+                "count": 3,
+                "score_each": 15
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "paper_2": {
+      "framework_attempts": 1,
+      "paper_attempts": 2,
+      "structure_issues": [
+        "sections[1].questions[0].type 非法: multiple_choice",
+        "sections[1].questions[1].type 非法: multiple_choice",
+        "sections[1].questions[2].type 非法: multiple_choice",
+        "题目分值合计 132 != meta.total_score 150"
+      ],
+      "status": "failed",
+      "near_duplicates": [],
+      "framework": {
+        "sections": [
+          {
+            "title": "一、单项选择题",
+            "question_types": [
+              {
+                "type": "single_choice",
+                "count": 8,
+                "score_each": 5
+              }
+            ]
+          },
+          {
+            "title": "二、多项选择题",
+            "question_types": [
+              {
+                "type": "multiple_choice",
+                "count": 3,
+                "score_each": 6
+              }
+            ]
+          },
+          {
+            "title": "三、填空题",
+            "question_types": [
+              {
+                "type": "fill_in_blank",
+                "count": 3,
+                "score_each": 5
+              }
+            ]
+          },
+          {
+            "title": "四、解答题",
+            "question_types": [
+              {
+                "type": "essay",
+                "count": 1,
+                "score_each": 24
+              },
+              {
+                "type": "essay",
+                "count": 1,
+                "score_each": 26
+              },
+              {
+                "type": "essay",
+                "count": 1,
+                "score_each": 27
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "paper_3": {
+      "framework_attempts": 1,
+      "paper_attempts": 1,
+      "structure_issues": [],
+      "status": "ok",
+      "near_duplicates": [],
+      "framework": {
+        "sections": [
+          {
+            "title": "一、单项选择题",
+            "question_types": [
+              {
+                "type": "single_choice",
+                "count": 10,
+                "score_each": 4
+              }
+            ]
+          },
+          {
+            "title": "二、简答题",
+            "question_types": [
+              {
+                "type": "short_answer",
+                "count": 2,
+                "score_each": 10
+              }
+            ]
+          },
+          {
+            "title": "三、材料分析题",
+            "question_types": [
+              {
+                "type": "essay",
+                "count": 1,
+                "score_each": 20
+              }
+            ]
+          },
+          {
+            "title": "四、论述题",
+            "question_types": [
+              {
+                "type": "essay",
+                "count": 1,
+                "score_each": 20
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

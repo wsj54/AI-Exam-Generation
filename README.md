@@ -37,12 +37,25 @@
 ## 仓库结构
 
 ```
+VERSION                   # 唯一的版本号来源
+.githooks/pre-push        # 推送 main 前的版本校验钩子
+AGENTS.md                 # 版本管理与推送流程规则
+GLOSSARY.md               # 项目术语表
 docs/
   01-原始需求/            # 原始需求整理阶段产物
     RAW_REQUIREMENTS_BRIEF.md
     INITIAL_REQUIREMENTS.md
+  adr/                    # 架构与流程决策记录
 .agents/skills/           # 配合需求整理流程使用的技能定义
 ```
+
+## 版本管理
+
+- 版本号唯一来源：根目录 `VERSION`（语义化版本，当前 `0.1.0`），发布标签为 `v<版本号>`
+- 克隆后需启用一次仓库钩子：`git config core.hooksPath .githooks`
+- 推送 `main` 前钩子会检查版本并自动递增，之后需重新推送；推送统一使用 `git push --follow-tags`
+
+细节见 [AGENTS.md](AGENTS.md) 与 [ADR 0001](docs/adr/0001-version-bump-on-push.md)。
 
 ## 开发状态
 

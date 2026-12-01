@@ -1,0 +1,17 @@
+[
+  {
+    "id": "INJECT_DUP",
+    "kind": "duplicate",
+    "detail": "复制自 Q1，题干与选项完全相同"
+  },
+  {
+    "id": "INJECT_OOS",
+    "kind": "out_of_scope",
+    "detail": "大一高数内容（洛必达法则），超出高一数学范围"
+  },
+  {
+    "id": "Q1",
+    "kind": "knowledge_error",
+    "detail": "正确答案 A 被改为 B"
+  }
+]

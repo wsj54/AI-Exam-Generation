@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>设置 · AI 试卷工坊</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-page="settings" >
+  <aside class="app-nav">
+    <div class="nav-brand"><span class="ic ic-lg" data-icon="library"></span><div><b>AI 试卷工坊</b><i>个人自测工具</i></div></div>
+    <a class="nav-cta" href="generate.html"><span class="ic" data-icon="plus"></span>新建出卷</a>
+    <nav class="nav-links">
+      <a href="index.html" data-nav="index"><span class="ic" data-icon="library"></span>试卷库</a>
+      <a href="settings.html" data-nav="settings"><span class="ic" data-icon="settings"></span>设置</a>
+    </nav>
+    <div class="nav-foot">v0.1 交互原型 · mock 数据</div>
+  </aside>
+  <main class="app-content" id="view">
+    <div class="page-head reveal">
+      <div>
+        <h1 class="page-title">设置</h1>
+        <div class="page-sub">模型配置 · 全局显示与播放</div>
+      </div>
+    </div>
+    <div class="page-head reveal" style="animation-delay:40ms">
+      <div class="section-title">模型配置</div>
+      <div class="page-actions">
+        <button class="btn btn-primary" id="btnAddCfg"><span class="ic" data-icon="plus"></span>新增配置</button>
+      </div>
+    </div>
+    <div class="card reveal" style="animation-delay:80ms" id="cfgList"></div>
+    <div class="section-title reveal" style="animation-delay:120ms">通用设置</div>
+    <div class="card reveal" style="animation-delay:160ms">
+      <div class="set-row">
+        <div class="st-name"><b>图片显示最大宽度</b><i>默认 800 像素，高度等比缩放（BR-013）</i></div>
+        <input class="input" type="number" id="setImageMaxWidth" min="200" max="2000" step="50">
+      </div>
+      <div class="set-row">
+        <div class="st-name"><b>听力默认播放次数</b><i>出卷时将按此默认值与你确认（BR-012）</i></div>
+        <input class="input" type="number" id="setListening" min="1" max="5" step="1">
+      </div>
+    </div>
+    <div class="card card-pad reveal" style="animation-delay:200ms">
+      <div class="page-sub"><span class="ic" data-icon="key"></span> API Key 加密存储于本机（Windows 凭据管理器/加密文件），界面仅显示掩码。</div>
+    </div>
+  </main>
+  <button class="ai-fab" id="aiFab" aria-label="AI 对话"><span class="ic" data-icon="sparkles"></span></button>
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="ai-drawer" id="aiDrawer" aria-hidden="true">
+    <header class="drawer-head"><span class="ic" data-icon="sparkles"></span><b>AI 助手</b><span class="drawer-sub" id="drawerSub"></span><button type="button" class="icon-btn" id="drawerClear" aria-label="清空对话" hidden><span class="ic" data-icon="trash"></span></button><button type="button" class="icon-btn" id="drawerClose" aria-label="关闭"><span class="ic" data-icon="x"></span></button></header>
+    <div class="guard-banner" id="guardBanner" hidden><span class="ic" data-icon="shield"></span>作答期求助模式：只解释题意与概念，不提供答案与解题思路</div>
+    <div class="drawer-msgs" id="drawerMsgs"></div>
+    <label class="ctx-row" id="ctxRow"><input type="checkbox" id="ctxCheck"><span>附带当前试卷内容进入上下文</span></label>
+    <form class="drawer-input" id="drawerForm"><input id="drawerText" placeholder="输入消息…" autocomplete="off"><button class="btn btn-primary btn-icon" type="submit" aria-label="发送"><span class="ic" data-icon="send"></span></button></form>
+  </aside>
+  <div class="toast-wrap" id="toastWrap"></div>
+  <div class="modal-root" id="modalRoot" hidden></div>
+  <script src="mock.js"></script>
+  <script src="api.js"></script>
+  <script src="shell.js"></script>
+  <script src="settings.js"></script>
+</body>
+</html>
