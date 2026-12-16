@@ -1,0 +1,482 @@
+//! 各实体仓储（骨架）：当前提供写入与按主键读取，后续任务按需扩展查询、更新与删除。
+//!
+//! 约定：函数直接接收 `&Connection`，事务由调用方通过 `Connection::transaction` 控制；
+//! 所有 SQL 只出现在本模块（DR-05）。
+
+use rusqlite::{params, Connection, OptionalExtension, Row};
+
+use crate::ipc::AppError;
+
+fn db_err(context: &'static str) -> impl Fn(rusqlite::Error) -> AppError {
+    move |e| AppError::Storage(format!("{context}：{e}"))
+}
+
+// ---------------------------------------------------------------------------
+// 试卷（ENT-01）
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PaperRow {
+    pub id: String,
+    pub name: String,
+    pub stage: String,
+    pub subject: String,
+    pub difficulty: String,
+    pub total_score: i64,
+    pub duration_minutes: i64,
+    pub listen_max_plays: Option<i64>,
+    pub content_json: String,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+pub fn insert_paper(conn: &Connection, row: &PaperRow) -> Result<(), AppError> {
+    conn.execute(
+        "INSERT INTO paper (id, name, stage, subject, difficulty, total_score, duration_minutes, \
+         listen_max_plays, content_json, created_at, updated_at) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+        params![
+            row.id,
+            row.name,
+            row.stage,
+            row.subject,
+            row.difficulty,
+            row.total_score,
+            row.duration_minutes,
+            row.listen_max_plays,
+            row.content_json,
+            row.created_at,
+            row.updated_at
+        ],
+    )
+    .map_err(db_err("写入试卷失败"))?;
+    Ok(())
+}
+
+pub fn get_paper(conn: &Connection, id: &str) -> Result<Option<PaperRow>, AppError> {
+    conn.query_row(
+        "SELECT id, name, stage, subject, difficulty, total_score, duration_minutes, \
+         listen_max_plays, content_json, created_at, updated_at FROM paper WHERE id = ?1",
+        [id],
+        |row| {
+            Ok(PaperRow {
+                id: row.get(0)?,
+                name: row.get(1)?,
+                stage: row.get(2)?,
+                subject: row.get(3)?,
+                difficulty: row.get(4)?,
+                total_score: row.get(5)?,
+                duration_minutes: row.get(6)?,
+                listen_max_plays: row.get(7)?,
+                content_json: row.get(8)?,
+                created_at: row.get(9)?,
+                updated_at: row.get(10)?,
+            })
+        },
+    )
+    .optional()
+    .map_err(db_err("读取试卷失败"))
+}
+
+// ---------------------------------------------------------------------------
+// 答卷（ENT-02，草稿与正式答卷同表）
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ExamRecordRow {
+    pub id: String,
+    pub paper_id: String,
+    pub status: String,
+    pub started_at: String,
+    pub deadline_at: String,
+    pub submitted_at: Option<String>,
+    pub answers_json: String,
+    pub listen_usage_json: String,
+    pub total_score: Option<f64>,
+    pub grading_json: Option<String>,
+}
+
+pub fn insert_exam_record(conn: &Connection, row: &ExamRecordRow) -> Result<(), AppError> {
+    conn.execute(
+        "INSERT INTO exam_record (id, paper_id, status, started_at, deadline_at, submitted_at, \
+         answers_json, listen_usage_json, total_score, grading_json) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+        params![
+            row.id,
+            row.paper_id,
+            row.status,
+            row.started_at,
+            row.deadline_at,
+            row.submitted_at,
+            row.answers_json,
+            row.listen_usage_json,
+            row.total_score,
+            row.grading_json
+        ],
+    )
+    .map_err(db_err("写入答卷失败"))?;
+    Ok(())
+}
+
+fn map_exam_record(row: &Row<'_>) -> rusqlite::Result<ExamRecordRow> {
+    Ok(ExamRecordRow {
+        id: row.get(0)?,
+        paper_id: row.get(1)?,
+        status: row.get(2)?,
+        started_at: row.get(3)?,
+        deadline_at: row.get(4)?,
+        submitted_at: row.get(5)?,
+        answers_json: row.get(6)?,
+        listen_usage_json: row.get(7)?,
+        total_score: row.get(8)?,
+        grading_json: row.get(9)?,
+    })
+}
+
+const EXAM_RECORD_COLUMNS: &str = "id, paper_id, status, started_at, deadline_at, submitted_at, \
+     answers_json, listen_usage_json, total_score, grading_json";
+
+pub fn get_exam_record(conn: &Connection, id: &str) -> Result<Option<ExamRecordRow>, AppError> {
+    conn.query_row(
+        &format!("SELECT {EXAM_RECORD_COLUMNS} FROM exam_record WHERE id = ?1"),
+        [id],
+        map_exam_record,
+    )
+    .optional()
+    .map_err(db_err("读取答卷失败"))
+}
+
+pub fn list_exam_records_by_paper(
+    conn: &Connection,
+    paper_id: &str,
+) -> Result<Vec<ExamRecordRow>, AppError> {
+    let mut stmt = conn
+        .prepare(&format!(
+            "SELECT {EXAM_RECORD_COLUMNS} FROM exam_record WHERE paper_id = ?1 ORDER BY started_at DESC"
+        ))
+        .map_err(db_err("准备答卷列表查询失败"))?;
+    let rows = stmt
+        .query_map([paper_id], map_exam_record)
+        .map_err(db_err("查询答卷列表失败"))?
+        .collect::<rusqlite::Result<Vec<_>>>()
+        .map_err(db_err("读取答卷列表失败"))?;
+    Ok(rows)
+}
+
+// ---------------------------------------------------------------------------
+// 改分记录（ENT-03，只增不改）
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ScoreChangeRow {
+    pub id: String,
+    pub exam_id: String,
+    pub question_id: String,
+    pub old_score: f64,
+    pub new_score: f64,
+    pub method: String,
+    pub reason: Option<String>,
+    pub created_at: String,
+}
+
+pub fn insert_score_change(conn: &Connection, row: &ScoreChangeRow) -> Result<(), AppError> {
+    conn.execute(
+        "INSERT INTO score_change (id, exam_id, question_id, old_score, new_score, method, reason, \
+         created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+        params![
+            row.id,
+            row.exam_id,
+            row.question_id,
+            row.old_score,
+            row.new_score,
+            row.method,
+            row.reason,
+            row.created_at
+        ],
+    )
+    .map_err(db_err("写入改分记录失败"))?;
+    Ok(())
+}
+
+pub fn get_score_change(conn: &Connection, id: &str) -> Result<Option<ScoreChangeRow>, AppError> {
+    conn.query_row(
+        "SELECT id, exam_id, question_id, old_score, new_score, method, reason, created_at \
+         FROM score_change WHERE id = ?1",
+        [id],
+        |row| {
+            Ok(ScoreChangeRow {
+                id: row.get(0)?,
+                exam_id: row.get(1)?,
+                question_id: row.get(2)?,
+                old_score: row.get(3)?,
+                new_score: row.get(4)?,
+                method: row.get(5)?,
+                reason: row.get(6)?,
+                created_at: row.get(7)?,
+            })
+        },
+    )
+    .optional()
+    .map_err(db_err("读取改分记录失败"))
+}
+
+// ---------------------------------------------------------------------------
+// 对话消息（ENT-04）
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ChatMessageRow {
+    pub id: String,
+    pub paper_id: String,
+    pub role: String,
+    pub content: String,
+    pub context_attached: bool,
+    pub created_at: String,
+}
+
+pub fn insert_chat_message(conn: &Connection, row: &ChatMessageRow) -> Result<(), AppError> {
+    conn.execute(
+        "INSERT INTO chat_message (id, paper_id, role, content, context_attached, created_at) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        params![
+            row.id,
+            row.paper_id,
+            row.role,
+            row.content,
+            row.context_attached as i64,
+            row.created_at
+        ],
+    )
+    .map_err(db_err("写入对话消息失败"))?;
+    Ok(())
+}
+
+fn map_chat_message(row: &Row<'_>) -> rusqlite::Result<ChatMessageRow> {
+    Ok(ChatMessageRow {
+        id: row.get(0)?,
+        paper_id: row.get(1)?,
+        role: row.get(2)?,
+        content: row.get(3)?,
+        context_attached: row.get::<_, i64>(4)? != 0,
+        created_at: row.get(5)?,
+    })
+}
+
+pub fn get_chat_message(conn: &Connection, id: &str) -> Result<Option<ChatMessageRow>, AppError> {
+    conn.query_row(
+        "SELECT id, paper_id, role, content, context_attached, created_at \
+         FROM chat_message WHERE id = ?1",
+        [id],
+        map_chat_message,
+    )
+    .optional()
+    .map_err(db_err("读取对话消息失败"))
+}
+
+pub fn list_chat_messages_by_paper(
+    conn: &Connection,
+    paper_id: &str,
+) -> Result<Vec<ChatMessageRow>, AppError> {
+    let mut stmt = conn
+        .prepare(
+            "SELECT id, paper_id, role, content, context_attached, created_at \
+             FROM chat_message WHERE paper_id = ?1 ORDER BY created_at ASC",
+        )
+        .map_err(db_err("准备对话列表查询失败"))?;
+    let rows = stmt
+        .query_map([paper_id], map_chat_message)
+        .map_err(db_err("查询对话列表失败"))?
+        .collect::<rusqlite::Result<Vec<_>>>()
+        .map_err(db_err("读取对话列表失败"))?;
+    Ok(rows)
+}
+
+// ---------------------------------------------------------------------------
+// 模型配置（ENT-05，密钥本体不入库）
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ModelConfigRow {
+    pub id: String,
+    pub name: String,
+    pub base_url: String,
+    pub model: String,
+    pub purposes_json: String,
+    pub key_ref: String,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+pub fn insert_model_config(conn: &Connection, row: &ModelConfigRow) -> Result<(), AppError> {
+    conn.execute(
+        "INSERT INTO model_config (id, name, base_url, model, purposes_json, key_ref, created_at, \
+         updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+        params![
+            row.id,
+            row.name,
+            row.base_url,
+            row.model,
+            row.purposes_json,
+            row.key_ref,
+            row.created_at,
+            row.updated_at
+        ],
+    )
+    .map_err(db_err("写入模型配置失败"))?;
+    Ok(())
+}
+
+pub fn get_model_config(conn: &Connection, id: &str) -> Result<Option<ModelConfigRow>, AppError> {
+    conn.query_row(
+        "SELECT id, name, base_url, model, purposes_json, key_ref, created_at, updated_at \
+         FROM model_config WHERE id = ?1",
+        [id],
+        |row| {
+            Ok(ModelConfigRow {
+                id: row.get(0)?,
+                name: row.get(1)?,
+                base_url: row.get(2)?,
+                model: row.get(3)?,
+                purposes_json: row.get(4)?,
+                key_ref: row.get(5)?,
+                created_at: row.get(6)?,
+                updated_at: row.get(7)?,
+            })
+        },
+    )
+    .optional()
+    .map_err(db_err("读取模型配置失败"))
+}
+
+// ---------------------------------------------------------------------------
+// 全局设置（ENT-06）
+// ---------------------------------------------------------------------------
+
+pub fn upsert_setting(conn: &Connection, key: &str, value: &str) -> Result<(), AppError> {
+    conn.execute(
+        "INSERT INTO app_setting (key, value) VALUES (?1, ?2) \
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        params![key, value],
+    )
+    .map_err(db_err("写入全局设置失败"))?;
+    Ok(())
+}
+
+pub fn get_setting(conn: &Connection, key: &str) -> Result<Option<String>, AppError> {
+    conn.query_row("SELECT value FROM app_setting WHERE key = ?1", [key], |row| {
+        row.get(0)
+    })
+    .optional()
+    .map_err(db_err("读取全局设置失败"))
+}
+
+// ---------------------------------------------------------------------------
+// 后台任务（ENT-07）
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TaskRow {
+    pub id: String,
+    pub kind: String,
+    pub status: String,
+    pub progress_json: Option<String>,
+    pub payload_json: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+pub fn insert_task(conn: &Connection, row: &TaskRow) -> Result<(), AppError> {
+    conn.execute(
+        "INSERT INTO task (id, \"type\", status, progress_json, payload_json, created_at, updated_at) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        params![
+            row.id,
+            row.kind,
+            row.status,
+            row.progress_json,
+            row.payload_json,
+            row.created_at,
+            row.updated_at
+        ],
+    )
+    .map_err(db_err("写入后台任务失败"))?;
+    Ok(())
+}
+
+pub fn get_task(conn: &Connection, id: &str) -> Result<Option<TaskRow>, AppError> {
+    conn.query_row(
+        "SELECT id, \"type\", status, progress_json, payload_json, created_at, updated_at \
+         FROM task WHERE id = ?1",
+        [id],
+        |row| {
+            Ok(TaskRow {
+                id: row.get(0)?,
+                kind: row.get(1)?,
+                status: row.get(2)?,
+                progress_json: row.get(3)?,
+                payload_json: row.get(4)?,
+                created_at: row.get(5)?,
+                updated_at: row.get(6)?,
+            })
+        },
+    )
+    .optional()
+    .map_err(db_err("读取后台任务失败"))
+}
+
+// ---------------------------------------------------------------------------
+// 出卷会话（ENT-08）
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct GenerationSessionRow {
+    pub id: String,
+    pub status: String,
+    pub params_json: String,
+    pub framework_json: Option<String>,
+    pub partial_json: Option<String>,
+    pub paper_id: Option<String>,
+}
+
+pub fn insert_generation_session(
+    conn: &Connection,
+    row: &GenerationSessionRow,
+) -> Result<(), AppError> {
+    conn.execute(
+        "INSERT INTO generation_session (id, status, params_json, framework_json, partial_json, \
+         paper_id) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        params![
+            row.id,
+            row.status,
+            row.params_json,
+            row.framework_json,
+            row.partial_json,
+            row.paper_id
+        ],
+    )
+    .map_err(db_err("写入出卷会话失败"))?;
+    Ok(())
+}
+
+pub fn get_generation_session(
+    conn: &Connection,
+    id: &str,
+) -> Result<Option<GenerationSessionRow>, AppError> {
+    conn.query_row(
+        "SELECT id, status, params_json, framework_json, partial_json, paper_id \
+         FROM generation_session WHERE id = ?1",
+        [id],
+        |row| {
+            Ok(GenerationSessionRow {
+                id: row.get(0)?,
+                status: row.get(1)?,
+                params_json: row.get(2)?,
+                framework_json: row.get(3)?,
+                partial_json: row.get(4)?,
+                paper_id: row.get(5)?,
+            })
+        },
+    )
+    .optional()
+    .map_err(db_err("读取出卷会话失败"))
+}

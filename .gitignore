@@ -56,9 +56,10 @@ Debug/
 *.zip
 
 # 运行时数据（试卷、作答记录、模型输出、用户素材等）
-data/
-storage/
-uploads/
+# 注意：必须锚定仓库根目录，否则会误伤 src-tauri/src/storage/ 源码目录
+/data/
+/storage/
+/uploads/
 *.sqlite
 *.sqlite3
 *.db
