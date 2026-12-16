@@ -40,11 +40,21 @@ pub fn run() {
             // 建库、建表并执行待应用迁移（MOD-08）
             let db_path = storage::Database::default_path(&data_dir);
             let db = storage::Database::open(&db_path)?;
+
+            // 上次运行遗留的长任务标记为中断，供界面提示恢复或放弃（MOD-10）
+            if let Err(err) = tasks::runner::mark_interrupted_sync(&db) {
+                eprintln!("标记中断任务失败：{err}");
+            }
+
+            app.manage(tasks::TaskRunner::new(app.handle().clone(), db.clone()));
             app.manage(db);
             Ok(())
         })
         // 命令在此注册；各板块实现后按 ARCHITECTURE 7.1.2 追加
-        .invoke_handler(tauri::generate_handler![ipc::settings_get])
+        .invoke_handler(tauri::generate_handler![
+            ipc::settings_get,
+            ipc::demo_task
+        ])
         .run(tauri::generate_context!());
 
     if let Err(err) = result {

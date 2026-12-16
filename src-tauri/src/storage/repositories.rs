@@ -424,6 +424,59 @@ pub fn get_task(conn: &Connection, id: &str) -> Result<Option<TaskRow>, AppError
     .map_err(db_err("读取后台任务失败"))
 }
 
+/// 更新任务状态（running → succeeded / failed / interrupted）。
+pub fn update_task_status(
+    conn: &Connection,
+    id: &str,
+    status: &str,
+    updated_at: &str,
+) -> Result<(), AppError> {
+    conn.execute(
+        "UPDATE task SET status = ?1, updated_at = ?2 WHERE id = ?3",
+        params![status, updated_at, id],
+    )
+    .map_err(db_err("更新任务状态失败"))?;
+    Ok(())
+}
+
+/// 按状态列出任务（用于重启后识别中断任务）。
+pub fn list_tasks_by_status(conn: &Connection, status: &str) -> Result<Vec<TaskRow>, AppError> {
+    let mut stmt = conn
+        .prepare(
+            "SELECT id, \"type\", status, progress_json, payload_json, created_at, updated_at \
+             FROM task WHERE status = ?1 ORDER BY created_at ASC",
+        )
+        .map_err(db_err("准备任务查询失败"))?;
+    let rows = stmt
+        .query_map([status], |row| {
+            Ok(TaskRow {
+                id: row.get(0)?,
+                kind: row.get(1)?,
+                status: row.get(2)?,
+                progress_json: row.get(3)?,
+                payload_json: row.get(4)?,
+                created_at: row.get(5)?,
+                updated_at: row.get(6)?,
+            })
+        })
+        .map_err(db_err("查询任务失败"))?
+        .collect::<rusqlite::Result<Vec<_>>>()
+        .map_err(db_err("读取任务列表失败"))?;
+    Ok(rows)
+}
+
+/// 应用启动时把上次遗留的 running 任务标记为 interrupted，返回受影响行数。
+pub fn mark_running_tasks_interrupted(
+    conn: &Connection,
+    updated_at: &str,
+) -> Result<usize, AppError> {
+    conn.execute(
+        "UPDATE task SET status = 'interrupted', updated_at = ?1 WHERE status = 'running'",
+        params![updated_at],
+    )
+    .map_err(db_err("标记中断任务失败"))
+}
+
 // ---------------------------------------------------------------------------
 // 出卷会话（ENT-08）
 // ---------------------------------------------------------------------------

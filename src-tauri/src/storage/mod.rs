@@ -256,6 +256,43 @@ mod tests {
     }
 
     #[test]
+    fn task_status_transitions_and_interruption() {
+        let conn = migrated_memory_db();
+        let running_task = |id: &str| repo::TaskRow {
+            id: id.to_string(),
+            kind: "generation".into(),
+            status: "running".into(),
+            progress_json: None,
+            payload_json: Some("{}".into()),
+            created_at: "2026-12-16T10:00:00Z".into(),
+            updated_at: "2026-12-16T10:00:00Z".into(),
+        };
+
+        repo::insert_task(&conn, &running_task("done-task")).unwrap();
+        repo::insert_task(&conn, &running_task("stale-task")).unwrap();
+
+        // 正常完成的任务
+        repo::update_task_status(&conn, "done-task", "succeeded", "2026-12-16T10:05:00Z").unwrap();
+        assert_eq!(
+            repo::get_task(&conn, "done-task").unwrap().unwrap().status,
+            "succeeded"
+        );
+
+        // 应用重启：遗留 running 任务应被标记为 interrupted
+        let affected = repo::mark_running_tasks_interrupted(&conn, "2026-12-16T11:00:00Z").unwrap();
+        assert_eq!(affected, 1, "只应影响遗留的 running 任务");
+        assert_eq!(
+            repo::list_tasks_by_status(&conn, "interrupted").unwrap().len(),
+            1
+        );
+        assert_eq!(
+            repo::get_task(&conn, "done-task").unwrap().unwrap().status,
+            "succeeded",
+            "已完成任务不应被改写"
+        );
+    }
+
+    #[test]
     fn deleting_paper_cascades_exam_records() {
         let conn = migrated_memory_db();
         repo::insert_paper(

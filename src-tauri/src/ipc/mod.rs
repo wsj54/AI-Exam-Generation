@@ -21,3 +21,23 @@ pub async fn settings_get() -> Result<serde_json::Value, ApiError> {
         "设置模块尚未实现（IPC 契约占位，由 AI-101 实现）",
     ))
 }
+
+/// 开发自检命令（INFRA-004）：演示长任务进度事件链路。INFRA-006 删除。
+#[tauri::command]
+pub async fn demo_task(
+    runner: tauri::State<'_, crate::tasks::TaskRunner>,
+) -> Result<TaskHandle, ApiError> {
+    let runner = runner.inner().clone();
+    runner
+        .spawn(
+            TaskKind::Generation,
+            serde_json::json!({ "demo": true }),
+            |progress| async move {
+                progress.progress("framework", None, "演示任务：生成框架");
+                progress.progress("section", None, "演示任务：生成题目");
+                progress.progress("verify", Some(1), "演示任务：核验第 1 轮");
+                Ok(serde_json::json!({ "paper_id": "demo-paper" }))
+            },
+        )
+        .await
+}

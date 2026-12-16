@@ -40,6 +40,22 @@ body {
   margin-top: 16px;
 }
 
+.ipc-selfcheck__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.ipc-selfcheck__lines {
+  margin: 0;
+  padding: 8px 12px;
+  max-width: 560px;
+  list-style: none;
+  border: 1px solid rgba(127, 127, 127, 0.4);
+  border-radius: 6px;
+  font-size: 13px;
+  text-align: left;
+}
+
 .error-notice {
   display: flex;
   align-items: center;
