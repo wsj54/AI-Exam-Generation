@@ -81,6 +81,94 @@ export interface ExamSession {
   answers: Record<string, unknown>;
   listen_usage: Record<string, number>;
   remaining_seconds: number;
+  /** 缺失的本机资源路径（BR-024） */
+  missing_resources?: string[];
+}
+
+/* ------------------------------------------------------------------ */
+/* 试卷内容结构（DEC-007）与试卷库 / 答卷 DTO                             */
+/* ------------------------------------------------------------------ */
+
+export type QuestionType =
+  | "single_choice"
+  | "fill_in_blank"
+  | "short_answer"
+  | "essay";
+
+export interface FrameworkSection {
+  section: string;
+  type: QuestionType;
+  count: number;
+  score_per_question: number;
+}
+
+export interface MediaRef {
+  kind: "image" | "audio";
+  path: string;
+  note?: string;
+}
+
+/** 题目预览：不含 answer 与 criteria（DEC-005）。 */
+export interface QuestionPreview {
+  id: string;
+  type: QuestionType;
+  score: number;
+  stem: string;
+  options?: string[];
+  media?: MediaRef | null;
+}
+
+export interface PaperContentPreview {
+  framework: FrameworkSection[];
+  questions: QuestionPreview[];
+}
+
+/** 试卷详情（API-006）。 */
+export interface PaperDetail {
+  id: string;
+  name: string;
+  stage: string;
+  subject: string;
+  difficulty: string;
+  total_score: number;
+  duration_minutes: number;
+  listen_max_plays: number | null;
+  content: PaperContentPreview;
+  has_draft: boolean;
+  created_at: string;
+  updated_at: string;
+  missing_resources?: string[];
+}
+
+/** 历次答卷摘要（API-007b）。 */
+export interface ExamSummary {
+  id: string;
+  paper_id: string;
+  status: ExamStatus;
+  started_at: string;
+  deadline_at: string;
+  submitted_at: string | null;
+  total_score: number | null;
+}
+
+/** 答卷详情（API-007c）。 */
+export interface ExamDetail {
+  id: string;
+  paper_id: string;
+  paper_name: string;
+  status: ExamStatus;
+  started_at: string;
+  deadline_at: string;
+  submitted_at: string | null;
+  answers: Record<string, unknown>;
+  listen_usage: Record<string, number>;
+  total_score: number | null;
+  items: GradingItem[];
+}
+
+/** 草稿保存回执（API-009）。 */
+export interface DraftSaved {
+  saved_at: string;
 }
 
 /** 单题改分记录（ENT-03）。 */

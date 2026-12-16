@@ -5,6 +5,7 @@ import GradingPage from "@/features/grading/GradingPage";
 import PaperDetailPage from "@/features/paper/PaperDetailPage";
 import PaperLibraryPage from "@/features/paper/PaperLibraryPage";
 import SettingsPage from "@/features/settings/SettingsPage";
+import { useOnlineStatus } from "@/shared/hooks/useOnlineStatus";
 import { isImmersive, useNavStore, type Route } from "@/stores/nav";
 
 function renderPage(route: Route) {
@@ -35,6 +36,7 @@ export default function AppShell() {
   const drawerOpen = useNavStore((state) => state.drawerOpen);
   const setDrawerOpen = useNavStore((state) => state.setDrawerOpen);
   const toggleDrawer = useNavStore((state) => state.toggleDrawer);
+  const online = useOnlineStatus();
 
   const immersive = isImmersive(route);
 
@@ -82,8 +84,14 @@ export default function AppShell() {
         {renderPage(route)}
       </main>
 
-      {!drawerOpen && (
-        <button type="button" className="shell__ai" onClick={toggleDrawer}>
+      {!drawerOpen && !immersive && (
+        <button
+          type="button"
+          className="shell__ai"
+          onClick={toggleDrawer}
+          disabled={!online}
+          title={!online ? "网络不可用，AI 暂不可用" : undefined}
+        >
           AI 对话
         </button>
       )}
