@@ -1,0 +1,104 @@
+/**
+ * IPC 契约类型（与后端 `src-tauri/src/ipc/dto.rs`、`error.rs` 一一对应）。
+ *
+ * 约定（DEC-017）：字段统一 snake_case，两端手工保持一致，不做自动转换；
+ * 变更时必须同时更新后端 DTO、本文件与 ARCHITECTURE 第 7 章接口表。
+ */
+
+/** 对外错误码，与后端 `ErrorCode` 序列化结果一致（ARCHITECTURE 7.5）。 */
+export const ERROR_CODES = [
+  "NETWORK_UNAVAILABLE",
+  "NO_MODEL_BOUND",
+  "AI_TIMEOUT",
+  "AI_EMPTY_RESPONSE",
+  "AI_HTTP_ERROR",
+  "AI_INVALID_JSON",
+  "STRUCTURE_INVALID",
+  "OUT_OF_SCOPE_TYPE",
+  "RESOURCE_MISSING",
+  "SESSION_NOT_FOUND",
+  "EXAM_SUBMITTED",
+  "INVALID_STATE",
+  "NOT_PENDING",
+  "NOT_JUDGED",
+  "DRAFT_EXISTS",
+  "NO_DRAFT",
+  "NOT_SUBMITTED",
+  "INVALID_SCORE",
+  "INVALID_QUESTION",
+  "PAPER_NOT_FOUND",
+  "EXAM_NOT_FOUND",
+  "CONFIG_NOT_FOUND",
+  "INVALID_CONFIG",
+  "INVALID_VALUE",
+  "KEYRING_ERROR",
+  "INTERNAL",
+] as const;
+
+export type ErrorCode = (typeof ERROR_CODES)[number];
+
+/** 统一错误结构（DEC-019）。 */
+export interface ApiError {
+  code: ErrorCode;
+  /** 用户可读提示，可直接展示 */
+  message: string;
+  details?: unknown;
+  retryable: boolean;
+}
+
+/** 长任务类型。 */
+export type TaskKind = "generation" | "grading" | "chat";
+
+/** 长任务句柄（DEC-018）。 */
+export interface TaskHandle {
+  task_id: string;
+  kind: TaskKind;
+}
+
+/** 试卷库列表项（API-005）。 */
+export interface PaperSummary {
+  id: string;
+  name: string;
+  stage: string;
+  subject: string;
+  difficulty: string;
+  total_score: number;
+  duration_minutes: number;
+  /** 是否存在未完成作答 */
+  has_draft: boolean;
+  updated_at: string;
+}
+
+/** 答卷状态（ENT-02 状态机）。 */
+export type ExamStatus = "answering" | "submitted" | "grading" | "pending" | "graded";
+
+/** 作答会话（API-008/009/010）。 */
+export interface ExamSession {
+  exam_id: string;
+  paper_id: string;
+  status: ExamStatus;
+  deadline_at: string;
+  answers: Record<string, unknown>;
+  listen_usage: Record<string, number>;
+  remaining_seconds: number;
+}
+
+/** 单题改分记录（ENT-03）。 */
+export interface ScoreAdjustment {
+  old_score: number;
+  new_score: number;
+  /** manual：用户直接指定；ai_regrade：AI 按说明重判 */
+  method: string;
+  reason: string;
+  created_at: string;
+}
+
+/** 判分结果项（API-013/014）。 */
+export interface GradingItem {
+  question_id: string;
+  score: number;
+  max_score: number;
+  standard_answer: string;
+  reasoning: string;
+  adjustments: ScoreAdjustment[];
+}

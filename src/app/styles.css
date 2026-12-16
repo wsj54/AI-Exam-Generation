@@ -1,0 +1,58 @@
+:root {
+  color-scheme: light dark;
+  font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  line-height: 1.6;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.app-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  gap: 8px;
+}
+
+.app-placeholder h1 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.app-placeholder p {
+  margin: 0;
+  opacity: 0.7;
+}
+
+/* INFRA-002 自检面板与统一错误提示（INFRA-006 起替换为正式样式体系） */
+.ipc-selfcheck {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.error-notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 520px;
+  padding: 8px 12px;
+  border: 1px solid #d9534f;
+  border-radius: 6px;
+  color: #d9534f;
+  font-size: 14px;
+}
+
+.error-notice__retry {
+  flex-shrink: 0;
+  cursor: pointer;
+}

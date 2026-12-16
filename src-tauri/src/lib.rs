@@ -1,0 +1,36 @@
+//! 应用入口与模块装配。
+//!
+//! 模块边界遵循 ARCHITECTURE.md 第 5 章与 13.2 节的依赖规则：
+//! 前端只经 IPC 契约访问后端；SQL 只在 storage；HTTP 只在 ai；系统能力只在 platform。
+
+use tauri::Manager;
+
+pub mod ai;
+pub mod config;
+pub mod domain;
+pub mod ipc;
+pub mod platform;
+pub mod storage;
+pub mod tasks;
+
+pub use config::{app_dir_name, app_version, resolve_data_dir};
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    let result = tauri::Builder::default()
+        .setup(|app| {
+            // 启动即确定数据目录并创建；开发期使用独立目录，避免污染正式数据（ARCH 13.4）
+            let base = app.path().data_dir()?;
+            let data_dir = config::resolve_data_dir(&base, cfg!(debug_assertions));
+            std::fs::create_dir_all(&data_dir)?;
+            Ok(())
+        })
+        // 命令在此注册；各板块实现后按 ARCHITECTURE 7.1.2 追加
+        .invoke_handler(tauri::generate_handler![ipc::settings_get])
+        .run(tauri::generate_context!());
+
+    if let Err(err) = result {
+        eprintln!("应用启动失败：{err}");
+        std::process::exit(1);
+    }
+}
