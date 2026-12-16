@@ -154,7 +154,7 @@ INFRA-001 → INFRA-003 → AI-101 → AI-102 → AI-501 → AI-601 → AI-602 �
   5. 所有 SQL 仅存在于 `storage/`。
 - 测试要求：迁移与 CRUD 单测（含强杀恢复场景说明）
 - 交付报告要求：统一格式
-- 执行状态：TODO
+- 执行状态：DONE
 
 ## INFRA-004：后台任务框架
 
@@ -900,6 +900,8 @@ graph TD
 | 2026-12-15 | INFRA-001 | IN_PROGRESS | REVIEW | 工程骨架完成：tauri dev 可启动、前后端测试通过、dev/prod 数据目录隔离已验证；待用户验收与提交 | 主 Agent |
 | 2026-12-16 | INFRA-002 | TODO | REVIEW | 错误契约（26 个错误码）、DTO 骨架、前端 ipc 客户端与事件桥完成；Rust 8 项测试、前端 6 项测试通过 | 主 Agent |
 | 2026-12-16 | INFRA-001、INFRA-002 | REVIEW | DONE | 用户验收并提交（合并一次提交） | 主 Agent |
+| 2026-12-16 | INFRA-003 | TODO | REVIEW | 数据层完成：WAL 连接、user_version 迁移与迁移前备份、8 表 v1、8 类仓储；Rust 13 项测试通过；强杀重启验证通过 | 主 Agent |
+| 2026-12-16 | INFRA-003 | REVIEW | DONE | 用户验收（默认提交策略），已提交 | 主 Agent |
 
 # 9. 遗留问题与阻塞事项
 

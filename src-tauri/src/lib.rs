@@ -23,6 +23,11 @@ pub fn run() {
             let base = app.path().data_dir()?;
             let data_dir = config::resolve_data_dir(&base, cfg!(debug_assertions));
             std::fs::create_dir_all(&data_dir)?;
+
+            // 建库、建表并执行待应用迁移（MOD-08）
+            let db_path = storage::Database::default_path(&data_dir);
+            let db = storage::Database::open(&db_path)?;
+            app.manage(db);
             Ok(())
         })
         // 命令在此注册；各板块实现后按 ARCHITECTURE 7.1.2 追加
