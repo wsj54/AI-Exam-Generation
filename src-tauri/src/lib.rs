@@ -47,11 +47,13 @@ pub fn run() {
             }
 
             app.manage(tasks::TaskRunner::new(app.handle().clone(), db.clone()));
-            // 凭据存储以 trait 托管，后续 AI 适配层按用途解析配置时使用
-            app.manage(
-                std::sync::Arc::new(platform::WindowsCredentialStore::new())
-                    as std::sync::Arc<dyn platform::CredentialStore>,
-            );
+
+            // 凭据存储与 AI 适配层以托管状态共享（MOD-07 读取配置与密钥）
+            let credential_store: std::sync::Arc<dyn platform::CredentialStore> =
+                std::sync::Arc::new(platform::WindowsCredentialStore::new());
+            app.manage(credential_store.clone());
+            app.manage(ai::AiClient::new(db.clone(), credential_store));
+
             app.manage(db);
             Ok(())
         })

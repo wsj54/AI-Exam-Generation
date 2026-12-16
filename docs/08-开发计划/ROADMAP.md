@@ -341,6 +341,7 @@
 | Q-004 | NFR-007 判分一致性容差 | `confirmed` | 判分验收口径 | 采用"同一答案重复判分，分数极差 ≤ 该题分值的 10%"（用户 2026-12-08 确认；PoC 实测 ≤5%） |
 | AS-001 | U-003 护栏对抗用例（多轮诱导、角色扮演、分步套答案）建议在第八阶段补充 | assumption | 对话护栏任务的测试要求 | 纳入护栏相关任务的测试要求（单测用例集） |
 | DF-001 | 其余 IPC 命令（settings_delete_model_config、exam_play_listen 等）的字段级契约在第九阶段随契约文件补全 | deferred | 不阻塞拆解 | 归入初始化/契约任务，遵循 7.1 契约约定 |
+| Q-005 | ARCHITECTURE 4.5 中 HTTP 客户端（reqwest + rustls）与异步运行时（tokio）原标 `pending`（主题 07 决定） | `confirmed`（用户 2026-12-16 同意 AI-102 引入） | AI 适配层实现 | 已采用 `reqwest 0.13`（`default-features=false`，`json` + `rustls` + `charset`）；异步运行时直接使用 Tauri 内置 tokio（`tauri::async_runtime`），未额外引入 tokio 依赖 |
 
 # 13. 审查记录
 
