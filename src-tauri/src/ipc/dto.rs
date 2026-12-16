@@ -5,6 +5,29 @@
 
 use serde::{Deserialize, Serialize};
 
+// 设置领域的数据结构直接作为契约类型（字段与 ARCHITECTURE 7.4 一致）
+pub use crate::domain::settings::app_setting::AppSettings;
+pub use crate::domain::settings::model_config::{ModelConfig, ModelConfigInput, Purpose};
+
+/// 通用成功响应（`{ ok }`）。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct OkResponse {
+    pub ok: bool,
+}
+
+impl OkResponse {
+    pub fn ok() -> Self {
+        Self { ok: true }
+    }
+}
+
+/// 设置页快照：模型配置列表 + 全局设置。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SettingsSnapshot {
+    pub model_configs: Vec<ModelConfig>,
+    pub settings: AppSettings,
+}
+
 /// 长任务类型，用于 `TaskHandle` 与事件订阅分流。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

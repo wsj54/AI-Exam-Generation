@@ -47,12 +47,22 @@ pub fn run() {
             }
 
             app.manage(tasks::TaskRunner::new(app.handle().clone(), db.clone()));
+            // 凭据存储以 trait 托管，后续 AI 适配层按用途解析配置时使用
+            app.manage(
+                std::sync::Arc::new(platform::WindowsCredentialStore::new())
+                    as std::sync::Arc<dyn platform::CredentialStore>,
+            );
             app.manage(db);
             Ok(())
         })
         // 命令在此注册；各板块实现后按 ARCHITECTURE 7.1.2 追加
         .invoke_handler(tauri::generate_handler![
             ipc::settings_get,
+            ipc::settings_list_model_configs,
+            ipc::settings_upsert_model_config,
+            ipc::settings_delete_model_config,
+            ipc::settings_bind_purposes,
+            ipc::settings_update,
             ipc::demo_task
         ])
         .run(tauri::generate_context!());

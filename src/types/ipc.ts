@@ -102,3 +102,48 @@ export interface GradingItem {
   reasoning: string;
   adjustments: ScoreAdjustment[];
 }
+
+/* ------------------------------------------------------------------ */
+/* 设置（API-017 / 018 / 019）                                          */
+/* ------------------------------------------------------------------ */
+
+/** 用途绑定：聊天 / 出卷（含核验）/ 判分。 */
+export type ModelPurpose = "chat" | "generation" | "grading";
+
+/** 对前端可见的模型配置（不含密钥）。 */
+export interface ModelConfig {
+  id: string;
+  name: string;
+  base_url: string;
+  model: string;
+  purposes: ModelPurpose[];
+  created_at: string;
+  updated_at: string;
+}
+
+/** 新增/编辑入参；编辑时 `api_key` 留空表示不改密钥。 */
+export interface ModelConfigInput {
+  id?: string | null;
+  name: string;
+  base_url: string;
+  model: string;
+  purposes: ModelPurpose[];
+  api_key?: string | null;
+}
+
+/** 全局设置。 */
+export interface AppSettings {
+  image_max_width: number;
+  listen_default_plays: number;
+}
+
+/** 设置页快照。 */
+export interface SettingsSnapshot {
+  model_configs: ModelConfig[];
+  settings: AppSettings;
+}
+
+/** 通用成功响应。 */
+export interface OkResponse {
+  ok: boolean;
+}

@@ -11,7 +11,7 @@ import type { TaskHandle } from "@/types/ipc";
 
 /**
  * 开发自检面板（INFRA-002 / INFRA-004）：
- * - 「IPC 自检」验证错误契约（settings_get 占位命令）
+ * - 「IPC 自检」用不存在的配置 id 触发 CONFIG_NOT_FOUND，验证错误契约与界面提示
  * - 「任务事件自检」验证长任务进度事件链路（demo_task 开发命令）
  *
  * AI-103 实现设置页时移除本组件与后端 demo_task。
@@ -26,8 +26,9 @@ export default function DevSelfCheck() {
     setError(null);
     setLines([]);
     try {
-      await call<unknown>("settings_get");
-      setLines(["调用成功"]);
+      // 用不存在的配置 id 触发 CONFIG_NOT_FOUND，验证「错误 → 界面提示」通路
+      await call<unknown>("settings_delete_model_config", { id: "not-exist" });
+      setLines(["调用成功（未预期：应返回 CONFIG_NOT_FOUND）"]);
     } catch (err) {
       setError(err);
     } finally {

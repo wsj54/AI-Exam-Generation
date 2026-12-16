@@ -47,6 +47,19 @@ impl Database {
         data_dir.join(DB_FILE_NAME)
     }
 
+    /// 内存库（仅测试与一次性校验使用），同样执行迁移与 pragma。
+    #[cfg(test)]
+    pub fn open_in_memory() -> Result<Self, AppError> {
+        let mut conn = Connection::open_in_memory()
+            .map_err(|e| AppError::Storage(format!("打开内存数据库失败：{e}")))?;
+        apply_pragmas(&conn)?;
+        super::migrations::migrate(&mut conn, None)?;
+        Ok(Self {
+            conn: Arc::new(Mutex::new(conn)),
+            path: PathBuf::from(":memory:"),
+        })
+    }
+
     pub fn path(&self) -> &Path {
         &self.path
     }

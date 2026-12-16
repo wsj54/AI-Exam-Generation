@@ -348,6 +348,56 @@ pub fn get_model_config(conn: &Connection, id: &str) -> Result<Option<ModelConfi
     .map_err(db_err("读取模型配置失败"))
 }
 
+/// 列出全部模型配置，按创建时间升序。
+pub fn list_model_configs(conn: &Connection) -> Result<Vec<ModelConfigRow>, AppError> {
+    let mut stmt = conn
+        .prepare(
+            "SELECT id, name, base_url, model, purposes_json, key_ref, created_at, updated_at \
+             FROM model_config ORDER BY created_at ASC",
+        )
+        .map_err(db_err("准备模型配置查询失败"))?;
+    let rows = stmt
+        .query_map([], |row| {
+            Ok(ModelConfigRow {
+                id: row.get(0)?,
+                name: row.get(1)?,
+                base_url: row.get(2)?,
+                model: row.get(3)?,
+                purposes_json: row.get(4)?,
+                key_ref: row.get(5)?,
+                created_at: row.get(6)?,
+                updated_at: row.get(7)?,
+            })
+        })
+        .map_err(db_err("查询模型配置失败"))?
+        .collect::<rusqlite::Result<Vec<_>>>()
+        .map_err(db_err("读取模型配置列表失败"))?;
+    Ok(rows)
+}
+
+/// 更新模型配置的展示信息与用途绑定（密钥引用与创建时间不变）。
+pub fn update_model_config(conn: &Connection, row: &ModelConfigRow) -> Result<(), AppError> {
+    conn.execute(
+        "UPDATE model_config SET name = ?1, base_url = ?2, model = ?3, purposes_json = ?4, \
+         updated_at = ?5 WHERE id = ?6",
+        params![
+            row.name,
+            row.base_url,
+            row.model,
+            row.purposes_json,
+            row.updated_at,
+            row.id
+        ],
+    )
+    .map_err(db_err("更新模型配置失败"))?;
+    Ok(())
+}
+
+pub fn delete_model_config(conn: &Connection, id: &str) -> Result<usize, AppError> {
+    conn.execute("DELETE FROM model_config WHERE id = ?1", [id])
+        .map_err(db_err("删除模型配置失败"))
+}
+
 // ---------------------------------------------------------------------------
 // 全局设置（ENT-06）
 // ---------------------------------------------------------------------------
