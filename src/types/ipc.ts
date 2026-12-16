@@ -235,3 +235,74 @@ export interface SettingsSnapshot {
 export interface OkResponse {
   ok: boolean;
 }
+
+/** 判分任务提交结果：`task_id` 为空表示只转为待判分（稍后补算）。 */
+export interface GradingStartResult {
+  task_id?: string;
+  status: ExamStatus;
+}
+
+/* ------------------------------------------------------------------ */
+/* 出卷（API-001～004，AI-302 / AI-305）                                */
+/* ------------------------------------------------------------------ */
+
+export interface SectionSpec {
+  type: string;
+  count: number;
+  score_per_question: number;
+}
+
+export interface GenerationStartInput {
+  stage?: string | null;
+  subject?: string | null;
+  total_score?: number | null;
+  duration_minutes?: number | null;
+  difficulty?: string | null;
+  sections?: SectionSpec[] | null;
+  has_listening?: boolean | null;
+  listen_max_plays?: number | null;
+}
+
+export interface GenerationStartResult {
+  session_id?: string;
+  task_id?: string;
+  missing_fields: string[];
+}
+
+export interface GenerationParamsView {
+  stage: string;
+  subject: string;
+  total_score: number;
+  duration_minutes: number;
+  difficulty: string;
+  sections: SectionSpec[];
+  has_listening: boolean;
+  listen_max_plays: number | null;
+}
+
+export interface VerifyIssue {
+  question_id: string;
+  issue_type: string;
+  description: string;
+}
+
+export interface GenerationProgressInfo {
+  stage: string;
+  round: number | null;
+  message: string;
+}
+
+export interface GenerationSessionView {
+  session_id: string;
+  status: string;
+  params: GenerationParamsView;
+  framework: FrameworkSection[] | null;
+  paper_id: string | null;
+  verify_issues: VerifyIssue[];
+  error_message: string | null;
+  last_progress: GenerationProgressInfo | null;
+}
+
+export interface GenerationTaskAck {
+  task_id: string;
+}

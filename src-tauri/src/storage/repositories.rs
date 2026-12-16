@@ -584,6 +584,24 @@ pub fn get_generation_session(
     .map_err(db_err("读取出卷会话失败"))
 }
 
+/// 保存出卷会话的完整状态（状态、框架、部分结果与关联试卷）。
+pub fn save_generation_session(conn: &Connection, row: &GenerationSessionRow) -> Result<(), AppError> {
+    conn.execute(
+        "UPDATE generation_session SET status = ?1, params_json = ?2, framework_json = ?3, \
+         partial_json = ?4, paper_id = ?5 WHERE id = ?6",
+        params![
+            row.status,
+            row.params_json,
+            row.framework_json,
+            row.partial_json,
+            row.paper_id,
+            row.id
+        ],
+    )
+    .map_err(db_err("保存出卷会话失败"))?;
+    Ok(())
+}
+
 // ---------------------------------------------------------------------------
 // 试卷库补充查询（TASK-201）
 // ---------------------------------------------------------------------------
@@ -691,6 +709,53 @@ pub fn mark_exam_submitted(
         params![submitted_at, exam_id],
     )
     .map_err(db_err("交卷失败"))
+}
+
+/// 进入判分中（判分模块调用，TASK-401 状态机的判分阶段）。
+pub fn mark_exam_grading(conn: &Connection, exam_id: &str) -> Result<usize, AppError> {
+    conn.execute(
+        "UPDATE exam_record SET status = 'grading' WHERE id = ?1 AND status IN ('submitted', 'pending')",
+        params![exam_id],
+    )
+    .map_err(db_err("更新答卷为判分中失败"))
+}
+
+/// 转待判分（交卷后稍后补算 / 判分失败）。
+pub fn mark_exam_pending(conn: &Connection, exam_id: &str) -> Result<usize, AppError> {
+    conn.execute(
+        "UPDATE exam_record SET status = 'pending' WHERE id = ?1 AND status IN ('submitted', 'grading')",
+        params![exam_id],
+    )
+    .map_err(db_err("更新答卷为待判分失败"))
+}
+
+/// 判分完成：写入总分与判分快照并置为已判分。
+pub fn mark_exam_graded(
+    conn: &Connection,
+    exam_id: &str,
+    total_score: f64,
+    grading_json: &str,
+) -> Result<usize, AppError> {
+    conn.execute(
+        "UPDATE exam_record SET status = 'graded', total_score = ?1, grading_json = ?2 \
+         WHERE id = ?3",
+        params![total_score, grading_json, exam_id],
+    )
+    .map_err(db_err("更新答卷为已判分失败"))
+}
+
+/// 更新已判分答卷的总分与判分快照（改分 / 改题后）。
+pub fn update_exam_grading(
+    conn: &Connection,
+    exam_id: &str,
+    total_score: f64,
+    grading_json: &str,
+) -> Result<usize, AppError> {
+    conn.execute(
+        "UPDATE exam_record SET total_score = ?1, grading_json = ?2 WHERE id = ?3",
+        params![total_score, grading_json, exam_id],
+    )
+    .map_err(db_err("更新判分结果失败"))
 }
 
 /// 列出某答卷的全部改分记录（按时间升序）。

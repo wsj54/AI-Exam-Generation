@@ -10,6 +10,7 @@ import { useNavStore } from "@/stores/nav";
 import type {
   DraftSaved,
   ExamSession,
+  GradingStartResult,
   PaperDetail,
   QuestionPreview,
   SettingsSnapshot,
@@ -68,6 +69,7 @@ export default function ExamPage({ paperId }: Props) {
   const [submitConfirm, setSubmitConfirm] = useState(false);
   const [exitConfirm, setExitConfirm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [gradingBusy, setGradingBusy] = useState(false);
 
   const [remaining, setRemaining] = useState(0);
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
@@ -272,6 +274,30 @@ export default function ExamPage({ paperId }: Props) {
     }
   }
 
+  // 交卷后算分选择（FR-021）：立即算分 / 稍后补算（转待判分）
+  async function chooseGrading(immediate: boolean) {
+    if (!session) {
+      return;
+    }
+    setActionError(null);
+    setGradingBusy(true);
+    try {
+      await call<GradingStartResult>("grading_start", {
+        exam_id: session.exam_id,
+        immediate,
+      });
+      if (immediate) {
+        navigate({ name: "grading", examId: session.exam_id });
+      } else {
+        navigate({ name: "paperDetail", paperId });
+      }
+    } catch (err) {
+      setActionError(err);
+    } finally {
+      setGradingBusy(false);
+    }
+  }
+
   if (loading && !paper) {
     return (
       <section className="page">
@@ -370,21 +396,34 @@ export default function ExamPage({ paperId }: Props) {
                 网络不可用：交卷已保存，交卷后仅能转待判分；网络恢复后可补算。
               </p>
             )}
+            {actionError !== null && (
+              <div className="generation-error">
+                <ErrorNotice error={actionError} />
+                {actionError instanceof IpcError &&
+                  actionError.code === "NO_MODEL_BOUND" && (
+                    <button
+                      type="button"
+                      onClick={() => navigate({ name: "settings" })}
+                    >
+                      去设置
+                    </button>
+                  )}
+              </div>
+            )}
             <div className="page__actions">
               <button
                 type="button"
                 className="button--primary"
-                disabled={!online}
+                disabled={!online || gradingBusy}
                 title={!online ? "网络不可用，暂不能立即算分" : undefined}
-                onClick={() =>
-                  navigate({ name: "grading", examId: session.exam_id })
-                }
+                onClick={() => void chooseGrading(true)}
               >
-                立即算分
+                {gradingBusy ? "处理中…" : "立即算分"}
               </button>
               <button
                 type="button"
-                onClick={() => navigate({ name: "paperDetail", paperId })}
+                disabled={gradingBusy}
+                onClick={() => void chooseGrading(false)}
               >
                 稍后补算
               </button>

@@ -75,7 +75,16 @@ pub fn run() {
             ipc::exam_start,
             ipc::exam_save_draft,
             ipc::exam_submit,
-            ipc::exam_play_listen
+            ipc::exam_play_listen,
+            ipc::generation_start,
+            ipc::generation_get,
+            ipc::generation_confirm_framework,
+            ipc::generation_resume,
+            ipc::generation_cancel,
+            ipc::grading_start,
+            ipc::grading_retry,
+            ipc::grading_adjust_score,
+            ipc::grading_edit_question
         ])
         .run(tauri::generate_context!());
 

@@ -309,6 +309,7 @@ mod tests {
                     options: Some(vec!["A. 甲".into(), "B. 乙".into()]),
                     answer: AnswerValue::Single("A".into()),
                     criteria: None,
+                    strategy: None,
                     media: None,
                 },
                 Question {
@@ -319,6 +320,7 @@ mod tests {
                     options: None,
                     answer: AnswerValue::Multiple(vec!["3e8".into(), "340".into()]),
                     criteria: None,
+                    strategy: None,
                     media: None,
                 },
                 Question {
@@ -329,6 +331,7 @@ mod tests {
                     options: None,
                     answer: AnswerValue::Single("参考：惯性定律……".into()),
                     criteria: Some("答出定律内容 4 分，举例 2 分".into()),
+                    strategy: None,
                     media: Some(MediaRef {
                         kind: MediaKind::Image,
                         path: "C:/tmp/a.png".into(),

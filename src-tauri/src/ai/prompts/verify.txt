@@ -1,0 +1,14 @@
+你是严格的审卷老师。请核验以下试卷，找出其中存在的问题。检查维度：
+1. 重复或高度相似的题目（duplicate）；
+2. 超出学习阶段与科目教学范围的超纲题目（out_of_scope）；
+3. 知识性错误：题目表述错误、答案错误、选项有问题（knowledge_error）；
+4. 分值或结构与出卷要求不符（structure）。
+
+出卷要求：
+{{PARAMS}}
+
+试卷内容：
+{{PAPER}}
+
+请输出 JSON：{"issues": [{"question_id": "题目id", "issue_type": "duplicate|out_of_scope|knowledge_error|structure", "description": "问题描述"}]}
+没有问题则输出 {"issues": []}。只输出 JSON，不要输出其他文字。

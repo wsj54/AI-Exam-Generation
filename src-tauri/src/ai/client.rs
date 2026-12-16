@@ -276,7 +276,6 @@ mod tests {
 
     use super::*;
     use crate::ipc::AppError;
-    use crate::platform::key_ref_for_model_config;
 
     #[derive(Default)]
     struct FakeStore {

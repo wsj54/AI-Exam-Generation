@@ -60,6 +60,14 @@ impl Progress {
         );
     }
 
+    /// 判分进度（ARCH 7.1.3：`{task_id, done, total}`）。
+    pub fn grading_progress(&self, done: u32, total: u32) {
+        self.sink.emit(
+            events::GRADING_PROGRESS,
+            json!({ "task_id": self.task_id, "done": done, "total": total }),
+        );
+    }
+
     /// 完成事件；`data` 的字段会并入顶层载荷（如 `paper_id`）。
     pub fn finished(&self, data: Value) {
         let mut payload = match data {

@@ -8,7 +8,10 @@
 pub mod budget;
 pub mod client;
 pub mod parse;
+pub mod prompts;
+pub mod provider;
 
 pub use budget::{budget_for, Budget, FRAMEWORK_MAX_TOKENS, VERIFY_TEMPERATURE};
 pub use client::{AiClient, Completion, CompletionRequest};
 pub use parse::{parse_completion_body, status_error, summarize, ParsedCompletion};
+pub use provider::{BoxFuture, CompletionProvider};

@@ -809,3 +809,182 @@ body {
   flex-direction: column;
   gap: 10px;
 }
+
+/* ---------- 出卷对话页（PG-003） ---------- */
+
+.generation-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.assistant-message {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(127, 127, 127, 0.1);
+  font-size: 13px;
+  white-space: pre-wrap;
+  max-width: 640px;
+}
+
+.assistant-message--ask {
+  border-left: 3px solid rgba(230, 162, 60, 0.8);
+}
+
+.generation-form {
+  max-width: 680px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+}
+
+.section-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.section-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.section-row select,
+.section-row input,
+.field select {
+  padding: 4px 8px;
+  border: 1px solid rgba(127, 127, 127, 0.45);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.section-row input {
+  width: 100px;
+}
+
+.generation-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 820px;
+}
+
+.framework-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.framework-table th,
+.framework-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(127, 127, 127, 0.25);
+  text-align: left;
+}
+
+.framework-table th {
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+.generation-progress {
+  margin: 0;
+  font-size: 14px;
+}
+
+.issue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+/* ---------- 答卷详情（PG-005） ---------- */
+
+.grade-summary {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 1px solid rgba(127, 127, 127, 0.25);
+  border-radius: 8px;
+}
+
+.grade-summary__score {
+  font-size: 28px;
+}
+
+.grade-items {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.grade-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid rgba(127, 127, 127, 0.25);
+  border-radius: 8px;
+}
+
+.grade-item__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.grade-item__score {
+  margin-left: auto;
+  font-weight: 600;
+}
+
+.grade-item__stem {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.grade-item__line {
+  margin: 0;
+  font-size: 13px;
+  white-space: pre-wrap;
+}
+
+.grade-item__label {
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+.adjust-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 6px 10px;
+  list-style: none;
+  border-left: 3px solid rgba(127, 127, 127, 0.35);
+  font-size: 12px;
+}
+
+.adjust-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}

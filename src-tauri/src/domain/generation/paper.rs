@@ -78,6 +78,7 @@ pub enum AnswerValue {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Question {
+    #[serde(default)]
     pub id: String,
     #[serde(rename = "type")]
     pub question_type: QuestionType,
@@ -89,6 +90,9 @@ pub struct Question {
     /// 主观题评分标准（必填）；客观题可为空
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub criteria: Option<String>,
+    /// 客观题判分策略（BR-004）：缺省 all_or_nothing；fill_in_blank 可选 per_blank
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub strategy: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub media: Option<MediaRef>,
 }

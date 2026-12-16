@@ -23,7 +23,10 @@ export interface GenerationProgressPayload {
 
 export interface GenerationFinishedPayload {
   task_id: string;
-  paper_id: string;
+  /** 出卷任务完成时可为空（框架阶段或失败暂停无试卷） */
+  paper_id?: string | null;
+  session_id?: string;
+  status?: string;
 }
 
 export interface GenerationFailedPayload {

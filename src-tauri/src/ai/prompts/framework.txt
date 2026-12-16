@@ -1,0 +1,12 @@
+你是专业的试卷命题老师。请根据以下出卷要求生成试卷框架（不含具体题目）。
+
+出卷要求：
+{{PARAMS}}
+
+请输出 JSON，格式如下，并确保各题型分值合计等于总分：
+{"framework": [{"section": "大题标题（如 一、单选题）", "type": "single_choice | fill_in_blank | short_answer | essay", "count": 题量整数, "score_per_question": 每题分值数字}]}
+
+要求：
+1. 只允许使用 single_choice、fill_in_blank、short_answer、essay 四种题型；
+2. 每道题的分值相加必须等于总分；
+3. 只输出 JSON，不要输出任何其他文字。

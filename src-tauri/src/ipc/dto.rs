@@ -192,3 +192,104 @@ pub struct GradingItem {
 pub struct DraftSaved {
     pub saved_at: String,
 }
+
+/* ------------------------------------------------------------------ */
+/* 出卷（API-001～004，AI-302 / AI-305）                                 */
+/* ------------------------------------------------------------------ */
+
+pub use crate::domain::generation::paper::FrameworkSection;
+
+/// 出卷参数中的一条题型结构。
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct SectionSpec {
+    #[serde(rename = "type")]
+    pub question_type: String,
+    pub count: u32,
+    pub score_per_question: f64,
+}
+
+/// 出卷定参入参：全部可选，缺失项由系统追问（BR-001）。
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct GenerationStartInput {
+    pub stage: Option<String>,
+    pub subject: Option<String>,
+    pub total_score: Option<f64>,
+    pub duration_minutes: Option<u32>,
+    pub difficulty: Option<String>,
+    pub sections: Option<Vec<SectionSpec>>,
+    pub has_listening: Option<bool>,
+    pub listen_max_plays: Option<u32>,
+}
+
+/// `generation_start` 返回：缺信息时返回 `missing_fields` 并继续追问；齐全时创建会话并启动任务。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GenerationStartResult {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub session_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub task_id: Option<String>,
+    pub missing_fields: Vec<String>,
+}
+
+/// 归一化后的出卷参数视图。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GenerationParamsView {
+    pub stage: String,
+    pub subject: String,
+    pub total_score: f64,
+    pub duration_minutes: u32,
+    pub difficulty: String,
+    pub sections: Vec<SectionSpec>,
+    pub has_listening: bool,
+    pub listen_max_plays: Option<u32>,
+}
+
+/// 核验发现的问题条目（BR-003）。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct VerifyIssue {
+    #[serde(default)]
+    pub question_id: String,
+    #[serde(default)]
+    pub issue_type: String,
+    #[serde(default)]
+    pub description: String,
+}
+
+/// 最近一次进度（DC-009）。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GenerationProgressInfo {
+    pub stage: String,
+    pub round: Option<u32>,
+    pub message: String,
+}
+
+/// 出卷会话视图（`generation_get`）：界面据此渲染框架卡片、进度与暂停态。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GenerationSessionView {
+    pub session_id: String,
+    pub status: String,
+    pub params: GenerationParamsView,
+    pub framework: Option<Vec<FrameworkSection>>,
+    pub paper_id: Option<String>,
+    pub verify_issues: Vec<VerifyIssue>,
+    pub error_message: Option<String>,
+    pub last_progress: Option<GenerationProgressInfo>,
+}
+
+/// `generation_confirm_framework` 返回的任务句柄。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GenerationTaskAck {
+    pub task_id: String,
+}
+
+/* ------------------------------------------------------------------ */
+/* 判分（API-011～014，AI-501 / AI-502）                                 */
+/* ------------------------------------------------------------------ */
+
+/// 判分任务提交结果：`immediate=false`（稍后补算）时只转待判分，无任务。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GradingStartResult {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub task_id: Option<String>,
+    pub status: ExamStatus,
+}
