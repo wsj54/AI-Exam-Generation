@@ -61,6 +61,27 @@ pub struct PaperSummary {
     pub updated_at: String,
 }
 
+/// 试卷详情（API-006）：`content` 为预览结构，**不含答案与评分标准**（DEC-005 / PG-002）。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PaperDetail {
+    pub id: String,
+    pub name: String,
+    pub stage: String,
+    pub subject: String,
+    pub difficulty: String,
+    pub total_score: f64,
+    pub duration_minutes: i64,
+    pub listen_max_plays: Option<i64>,
+    /// 已剔除 answer / criteria 的 `framework + questions` 预览
+    pub content: serde_json::Value,
+    pub has_draft: bool,
+    pub created_at: String,
+    pub updated_at: String,
+    /// 缺失的本机资源路径（BR-024 / ST-204）
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub missing_resources: Vec<String>,
+}
+
 /// 答卷状态（ENT-02 状态机）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -72,6 +93,29 @@ pub enum ExamStatus {
     /// 待判分
     Pending,
     Graded,
+}
+
+impl ExamStatus {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            ExamStatus::Answering => "answering",
+            ExamStatus::Submitted => "submitted",
+            ExamStatus::Grading => "grading",
+            ExamStatus::Pending => "pending",
+            ExamStatus::Graded => "graded",
+        }
+    }
+
+    pub fn from_db(raw: &str) -> Option<Self> {
+        match raw {
+            "answering" => Some(ExamStatus::Answering),
+            "submitted" => Some(ExamStatus::Submitted),
+            "grading" => Some(ExamStatus::Grading),
+            "pending" => Some(ExamStatus::Pending),
+            "graded" => Some(ExamStatus::Graded),
+            _ => None,
+        }
+    }
 }
 
 /// 作答会话（API-008/009/010）。
@@ -87,6 +131,37 @@ pub struct ExamSession {
     /// 听力已用次数（音频题 id → 已用次数，BR-012）
     pub listen_usage: serde_json::Value,
     pub remaining_seconds: i64,
+    /// 缺失的本机资源路径（BR-024）；前端按题目 media.path 匹配提示
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub missing_resources: Vec<String>,
+}
+
+/// 试卷历史答卷摘要（API-007b）。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ExamSummary {
+    pub id: String,
+    pub paper_id: String,
+    pub status: ExamStatus,
+    pub started_at: String,
+    pub deadline_at: String,
+    pub submitted_at: Option<String>,
+    pub total_score: Option<f64>,
+}
+
+/// 答卷详情（API-007c）：含判分结果与改分历史。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ExamDetail {
+    pub id: String,
+    pub paper_id: String,
+    pub paper_name: String,
+    pub status: ExamStatus,
+    pub started_at: String,
+    pub deadline_at: String,
+    pub submitted_at: Option<String>,
+    pub answers: serde_json::Value,
+    pub listen_usage: serde_json::Value,
+    pub total_score: Option<f64>,
+    pub items: Vec<GradingItem>,
 }
 
 /// 单题改分记录（ENT-03，BR-010/020）。
@@ -108,5 +183,12 @@ pub struct GradingItem {
     pub max_score: f64,
     pub standard_answer: String,
     pub reasoning: String,
+    #[serde(default)]
     pub adjustments: Vec<ScoreAdjustment>,
+}
+
+/// 草稿保存回执（API-009）。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DraftSaved {
+    pub saved_at: String,
 }

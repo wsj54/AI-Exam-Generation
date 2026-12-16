@@ -11,13 +11,18 @@ use std::sync::Arc;
 use tauri::State;
 
 pub use dto::{
-    AppSettings, ExamSession, ExamStatus, GradingItem, ModelConfig, ModelConfigInput, OkResponse,
-    PaperSummary, Purpose, ScoreAdjustment, SettingsSnapshot, TaskHandle, TaskKind,
+    AppSettings, DraftSaved, ExamDetail, ExamSession, ExamStatus, ExamSummary, GradingItem,
+    ModelConfig, ModelConfigInput, OkResponse, PaperDetail, PaperSummary, Purpose,
+    ScoreAdjustment, SettingsSnapshot, TaskHandle, TaskKind,
 };
 pub use error::{ApiError, AppError, ErrorCode};
 
+use tauri::{AppHandle, Emitter};
+
+use crate::domain::exam::{self, StartStrategy, SubmitMode};
+use crate::domain::library;
 use crate::domain::settings::{self, app_setting::save as save_app_settings};
-use crate::platform::CredentialStore;
+use crate::platform::{time, CredentialStore};
 use crate::storage::Database;
 
 /// 在阻塞线程池中执行数据库与凭据操作（rusqlite / keyring 均为同步 API，RV-002）。
@@ -116,4 +121,147 @@ pub async fn settings_test_connection(
 ) -> Result<OkResponse, ApiError> {
     ai.inner().probe_config(&config_id).await?;
     Ok(OkResponse::ok())
+}
+
+// ---------------------------------------------------------------------------
+// 试卷库（API-005～007c，TASK-201）
+// ---------------------------------------------------------------------------
+
+/// 列表/搜索（API-005）。
+#[tauri::command(rename_all = "snake_case")]
+pub async fn paper_list(
+    db: State<'_, Database>,
+    keyword: Option<String>,
+) -> Result<Vec<PaperSummary>, ApiError> {
+    let db = db.inner().clone();
+    run_blocking(db, move |db| library::list_papers(db, keyword.as_deref())).await
+}
+
+/// 试卷详情预览（API-006，不含答案与评分标准）。
+#[tauri::command(rename_all = "snake_case")]
+pub async fn paper_get(
+    db: State<'_, Database>,
+    paper_id: String,
+) -> Result<PaperDetail, ApiError> {
+    let db = db.inner().clone();
+    run_blocking(db, move |db| library::get_paper_detail(db, &paper_id)).await
+}
+
+/// 重命名试卷（API-007）。
+#[tauri::command(rename_all = "snake_case")]
+pub async fn paper_rename(
+    db: State<'_, Database>,
+    paper_id: String,
+    name: String,
+) -> Result<OkResponse, ApiError> {
+    let db = db.inner().clone();
+    run_blocking(db, move |db| library::rename_paper(db, &paper_id, &name)).await?;
+    Ok(OkResponse::ok())
+}
+
+/// 删除试卷并级联清理关联记录（API-007）。
+#[tauri::command(rename_all = "snake_case")]
+pub async fn paper_delete(
+    db: State<'_, Database>,
+    paper_id: String,
+) -> Result<OkResponse, ApiError> {
+    let db = db.inner().clone();
+    run_blocking(db, move |db| library::delete_paper(db, &paper_id)).await?;
+    Ok(OkResponse::ok())
+}
+
+/// 某试卷的历次答卷（API-007b）。
+#[tauri::command(rename_all = "snake_case")]
+pub async fn exam_list_by_paper(
+    db: State<'_, Database>,
+    paper_id: String,
+) -> Result<Vec<ExamSummary>, ApiError> {
+    let db = db.inner().clone();
+    run_blocking(db, move |db| library::list_exams_by_paper(db, &paper_id)).await
+}
+
+/// 答卷详情（API-007c）。
+#[tauri::command(rename_all = "snake_case")]
+pub async fn exam_get(
+    db: State<'_, Database>,
+    exam_id: String,
+) -> Result<ExamDetail, ApiError> {
+    let db = db.inner().clone();
+    run_blocking(db, move |db| library::get_exam_detail(db, &exam_id)).await
+}
+
+// ---------------------------------------------------------------------------
+// 作答（API-008～010 + 听力计数，TASK-401）
+// ---------------------------------------------------------------------------
+
+/// 开始或恢复作答（API-008）；存在草稿且未指定策略时返回 `DRAFT_EXISTS`。
+#[tauri::command(rename_all = "snake_case")]
+pub async fn exam_start(
+    app: AppHandle,
+    db: State<'_, Database>,
+    paper_id: String,
+    strategy: Option<String>,
+) -> Result<ExamSession, ApiError> {
+    let strategy = match strategy.as_deref() {
+        None => None,
+        Some(raw) => Some(StartStrategy::parse(raw).ok_or_else(|| {
+            ApiError::with_message(ErrorCode::InvalidValue, format!("未知的恢复策略：{raw}"))
+        })?),
+    };
+    let db = db.inner().clone();
+    let now = time::now_unix();
+    let (session, auto_submitted) =
+        run_blocking(db, move |db| exam::start_exam(db, &paper_id, strategy, now)).await?;
+
+    if auto_submitted {
+        // 时间到自动交卷事件（BR-027）
+        let _ = app.emit(
+            crate::tasks::events::EXAM_TIMEUP,
+            serde_json::json!({ "exam_id": session.exam_id }),
+        );
+    }
+    Ok(session)
+}
+
+/// 保存草稿（API-009），返回 `{ saved_at }`。
+#[tauri::command(rename_all = "snake_case")]
+pub async fn exam_save_draft(
+    db: State<'_, Database>,
+    exam_id: String,
+    answers: serde_json::Value,
+    listen_usage: serde_json::Value,
+) -> Result<DraftSaved, ApiError> {
+    let db = db.inner().clone();
+    let now = time::now_unix();
+    run_blocking(db, move |db| {
+        exam::save_draft(db, &exam_id, &answers, &listen_usage, now)
+    })
+    .await
+}
+
+/// 交卷并锁定答案（API-010）。
+#[tauri::command(rename_all = "snake_case")]
+pub async fn exam_submit(
+    db: State<'_, Database>,
+    exam_id: String,
+    mode: String,
+) -> Result<ExamSession, ApiError> {
+    let mode = SubmitMode::parse(&mode).ok_or_else(|| {
+        ApiError::with_message(ErrorCode::InvalidValue, format!("未知的交卷方式：{mode}"))
+    })?;
+    let db = db.inner().clone();
+    let now = time::now_unix();
+    run_blocking(db, move |db| exam::submit_exam(db, &exam_id, mode, now)).await
+}
+
+/// 听力播放计数（BR-012）：按音频段独立计数，达到上限拒绝。
+#[tauri::command(rename_all = "snake_case")]
+pub async fn exam_play_listen(
+    db: State<'_, Database>,
+    exam_id: String,
+    audio_key: String,
+) -> Result<ExamSession, ApiError> {
+    let db = db.inner().clone();
+    let now = time::now_unix();
+    run_blocking(db, move |db| exam::play_listen(db, &exam_id, &audio_key, now)).await
 }

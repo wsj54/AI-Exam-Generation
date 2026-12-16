@@ -583,3 +583,164 @@ pub fn get_generation_session(
     .optional()
     .map_err(db_err("读取出卷会话失败"))
 }
+
+// ---------------------------------------------------------------------------
+// 试卷库补充查询（TASK-201）
+// ---------------------------------------------------------------------------
+
+/// 列出全部试卷，按学习阶段、科目、更新时间倒序。
+pub fn list_papers(conn: &Connection) -> Result<Vec<PaperRow>, AppError> {
+    let mut stmt = conn
+        .prepare(
+            "SELECT id, name, stage, subject, difficulty, total_score, duration_minutes, \
+             listen_max_plays, content_json, created_at, updated_at \
+             FROM paper ORDER BY stage, subject, updated_at DESC",
+        )
+        .map_err(db_err("准备试卷列表查询失败"))?;
+    let rows = stmt
+        .query_map([], |row| {
+            Ok(PaperRow {
+                id: row.get(0)?,
+                name: row.get(1)?,
+                stage: row.get(2)?,
+                subject: row.get(3)?,
+                difficulty: row.get(4)?,
+                total_score: row.get(5)?,
+                duration_minutes: row.get(6)?,
+                listen_max_plays: row.get(7)?,
+                content_json: row.get(8)?,
+                created_at: row.get(9)?,
+                updated_at: row.get(10)?,
+            })
+        })
+        .map_err(db_err("查询试卷列表失败"))?
+        .collect::<rusqlite::Result<Vec<_>>>()
+        .map_err(db_err("读取试卷列表失败"))?;
+    Ok(rows)
+}
+
+/// 重命名试卷；返回受影响行数（0 表示不存在）。
+pub fn rename_paper(
+    conn: &Connection,
+    id: &str,
+    name: &str,
+    updated_at: &str,
+) -> Result<usize, AppError> {
+    conn.execute(
+        "UPDATE paper SET name = ?1, updated_at = ?2 WHERE id = ?3",
+        params![name, updated_at, id],
+    )
+    .map_err(db_err("重命名试卷失败"))
+}
+
+/// 是否存在未完成草稿（status='answering'）。
+pub fn has_active_draft(conn: &Connection, paper_id: &str) -> Result<bool, AppError> {
+    let count: i64 = conn
+        .query_row(
+            "SELECT count(*) FROM exam_record WHERE paper_id = ?1 AND status = 'answering'",
+            [paper_id],
+            |row| row.get(0),
+        )
+        .map_err(db_err("查询草稿状态失败"))?;
+    Ok(count > 0)
+}
+
+/// 取某试卷最新的作答中草稿。
+pub fn get_active_draft(conn: &Connection, paper_id: &str) -> Result<Option<ExamRecordRow>, AppError> {
+    conn.query_row(
+        &format!(
+            "SELECT {EXAM_RECORD_COLUMNS} FROM exam_record \
+             WHERE paper_id = ?1 AND status = 'answering' ORDER BY started_at DESC LIMIT 1"
+        ),
+        [paper_id],
+        map_exam_record,
+    )
+    .optional()
+    .map_err(db_err("查询作答中草稿失败"))
+}
+
+/// 按主键取单单条答卷（已存在 `get_exam_record`），此处提供按 id 删除草稿。
+pub fn delete_exam_record(conn: &Connection, exam_id: &str) -> Result<usize, AppError> {
+    conn.execute("DELETE FROM exam_record WHERE id = ?1", [exam_id])
+        .map_err(db_err("删除草稿失败"))
+}
+
+/// 更新草稿答案与听力已用次数。
+pub fn update_exam_draft(
+    conn: &Connection,
+    exam_id: &str,
+    answers_json: &str,
+    listen_usage_json: &str,
+) -> Result<usize, AppError> {
+    conn.execute(
+        "UPDATE exam_record SET answers_json = ?1, listen_usage_json = ?2 WHERE id = ?3",
+        params![answers_json, listen_usage_json, exam_id],
+    )
+    .map_err(db_err("保存草稿失败"))
+}
+
+/// 交卷：把作答中答卷置为已交卷并记录交卷时间。
+pub fn mark_exam_submitted(
+    conn: &Connection,
+    exam_id: &str,
+    submitted_at: &str,
+) -> Result<usize, AppError> {
+    conn.execute(
+        "UPDATE exam_record SET status = 'submitted', submitted_at = ?1 \
+         WHERE id = ?2 AND status = 'answering'",
+        params![submitted_at, exam_id],
+    )
+    .map_err(db_err("交卷失败"))
+}
+
+/// 列出某答卷的全部改分记录（按时间升序）。
+pub fn list_score_changes_by_exam(
+    conn: &Connection,
+    exam_id: &str,
+) -> Result<Vec<ScoreChangeRow>, AppError> {
+    let mut stmt = conn
+        .prepare(
+            "SELECT id, exam_id, question_id, old_score, new_score, method, reason, created_at \
+             FROM score_change WHERE exam_id = ?1 ORDER BY created_at ASC",
+        )
+        .map_err(db_err("准备改分记录查询失败"))?;
+    let rows = stmt
+        .query_map([exam_id], |row| {
+            Ok(ScoreChangeRow {
+                id: row.get(0)?,
+                exam_id: row.get(1)?,
+                question_id: row.get(2)?,
+                old_score: row.get(3)?,
+                new_score: row.get(4)?,
+                method: row.get(5)?,
+                reason: row.get(6)?,
+                created_at: row.get(7)?,
+            })
+        })
+        .map_err(db_err("查询改分记录失败"))?
+        .collect::<rusqlite::Result<Vec<_>>>()
+        .map_err(db_err("读取改分记录失败"))?;
+    Ok(rows)
+}
+
+/// 删除试卷及其全部关联记录（答卷、改分、对话、出卷会话）。
+/// 需在事务中调用；返回被删除的试卷行数（0 表示不存在）。
+pub fn delete_paper_cascade(conn: &Connection, paper_id: &str) -> Result<usize, AppError> {
+    conn.execute(
+        "DELETE FROM score_change WHERE exam_id IN \
+         (SELECT id FROM exam_record WHERE paper_id = ?1)",
+        [paper_id],
+    )
+    .map_err(db_err("级联删除改分记录失败"))?;
+    conn.execute("DELETE FROM exam_record WHERE paper_id = ?1", [paper_id])
+        .map_err(db_err("级联删除答卷失败"))?;
+    conn.execute("DELETE FROM chat_message WHERE paper_id = ?1", [paper_id])
+        .map_err(db_err("级联删除对话记录失败"))?;
+    conn.execute(
+        "DELETE FROM generation_session WHERE paper_id = ?1",
+        [paper_id],
+    )
+    .map_err(db_err("级联删除出卷会话失败"))?;
+    conn.execute("DELETE FROM paper WHERE id = ?1", [paper_id])
+        .map_err(db_err("删除试卷失败"))
+}

@@ -5,6 +5,7 @@
 pub mod credentials;
 pub mod logging;
 pub mod resource;
+pub mod time;
 
 pub use credentials::{key_ref_for_model_config, CredentialStore, WindowsCredentialStore};
 pub use resource::{exists, resolve_path};

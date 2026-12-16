@@ -65,7 +65,17 @@ pub fn run() {
             ipc::settings_delete_model_config,
             ipc::settings_bind_purposes,
             ipc::settings_update,
-            ipc::settings_test_connection
+            ipc::settings_test_connection,
+            ipc::paper_list,
+            ipc::paper_get,
+            ipc::paper_rename,
+            ipc::paper_delete,
+            ipc::exam_list_by_paper,
+            ipc::exam_get,
+            ipc::exam_start,
+            ipc::exam_save_draft,
+            ipc::exam_submit,
+            ipc::exam_play_listen
         ])
         .run(tauri::generate_context!());
 
