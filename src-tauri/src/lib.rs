@@ -24,6 +24,19 @@ pub fn run() {
             let data_dir = config::resolve_data_dir(&base, cfg!(debug_assertions));
             std::fs::create_dir_all(&data_dir)?;
 
+            // 日志：按日期滚动，错误摘要脱敏（DEC-024）
+            let log_dir = data_dir.join("logs");
+            match platform::logging::init(&log_dir) {
+                Ok(logger) => {
+                    let _ = platform::logging::cleanup_expired(
+                        &log_dir,
+                        platform::logging::KEEP_DAYS,
+                    );
+                    logger.info("app", "应用启动");
+                }
+                Err(err) => eprintln!("日志初始化失败：{err}"),
+            }
+
             // 建库、建表并执行待应用迁移（MOD-08）
             let db_path = storage::Database::default_path(&data_dir);
             let db = storage::Database::open(&db_path)?;

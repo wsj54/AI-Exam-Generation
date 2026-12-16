@@ -21,6 +21,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
 rusqlite = { version = "0.44.0", features = ["bundled"] }
+keyring = "4.2.0"
 
 # 依赖版本在初始化时锁定并提交 Cargo.lock（DEC-010）；新增依赖需用户确认（R-06）。
 
