@@ -10,13 +10,13 @@ import {
 import type { TaskHandle } from "@/types/ipc";
 
 /**
- * 临时自检面板（INFRA-002 / INFRA-004）：
+ * 开发自检面板（INFRA-002 / INFRA-004）：
  * - 「IPC 自检」验证错误契约（settings_get 占位命令）
  * - 「任务事件自检」验证长任务进度事件链路（demo_task 开发命令）
  *
- * INFRA-006 实现真实应用外壳时删除本文件与后端的 demo_task。
+ * AI-103 实现设置页时移除本组件与后端 demo_task。
  */
-export default function IpcSelfCheck() {
+export default function DevSelfCheck() {
   const [error, setError] = useState<unknown>(null);
   const [pending, setPending] = useState(false);
   const [lines, setLines] = useState<string[]>([]);
@@ -40,8 +40,7 @@ export default function IpcSelfCheck() {
     setError(null);
     setLines([]);
 
-    const append = (line: string) =>
-      setLines((prev) => [...prev, line]);
+    const append = (line: string) => setLines((prev) => [...prev, line]);
 
     const unlistenProgress = await onEvent<GenerationProgressPayload>(
       IPC_EVENTS.generationProgress,
@@ -62,7 +61,6 @@ export default function IpcSelfCheck() {
       setError(err);
     } finally {
       setPending(false);
-      // 演示任务完成后取消订阅
       window.setTimeout(() => {
         unlistenProgress();
         unlistenFinished();
@@ -71,8 +69,8 @@ export default function IpcSelfCheck() {
   }
 
   return (
-    <section className="ipc-selfcheck">
-      <div className="ipc-selfcheck__actions">
+    <section className="dev-check">
+      <div className="dev-check__actions">
         <button type="button" onClick={runContractCheck} disabled={pending}>
           IPC 自检
         </button>
@@ -81,7 +79,7 @@ export default function IpcSelfCheck() {
         </button>
       </div>
       {lines.length > 0 && (
-        <ul className="ipc-selfcheck__lines">
+        <ul className="dev-check__lines">
           {lines.map((line, index) => (
             <li key={`${index}-${line}`}>{line}</li>
           ))}
