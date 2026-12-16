@@ -7,6 +7,6 @@ pub mod model_config;
 
 pub use app_setting::{AppSettings, DEFAULT_IMAGE_MAX_WIDTH, DEFAULT_LISTEN_PLAYS};
 pub use model_config::{
-    bind_purposes, delete, list, resolve_for_purpose, upsert, ModelConfig, ModelConfigInput,
-    Purpose, ResolvedModelConfig,
+    bind_purposes, delete, list, resolve_by_id, resolve_for_purpose, upsert, ModelConfig,
+    ModelConfigInput, Purpose, ResolvedModelConfig,
 };

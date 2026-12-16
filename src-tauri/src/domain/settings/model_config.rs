@@ -227,6 +227,30 @@ pub fn resolve_for_purpose(
     Ok(ResolvedModelConfig { config, api_key })
 }
 
+/// 按配置 id 解析出配置与密钥；不存在返回 `CONFIG_NOT_FOUND`。
+/// 供设置页「测试连接」使用（此时不要求已绑定用途）。
+pub fn resolve_by_id(
+    db: &Database,
+    store: &dyn CredentialStore,
+    id: &str,
+) -> Result<ResolvedModelConfig, AppError> {
+    let row = db
+        .with_conn(|conn| repo::get_model_config(conn, id))?
+        .ok_or_else(|| config_not_found(id))?;
+
+    let api_key = store.get(&row.key_ref)?.ok_or_else(|| {
+        AppError::Api(ApiError::with_message(
+            ErrorCode::KeyringError,
+            "未找到该配置的密钥，请重新保存配置",
+        ))
+    })?;
+
+    Ok(ResolvedModelConfig {
+        config: to_view(row),
+        api_key,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use std::collections::HashMap;

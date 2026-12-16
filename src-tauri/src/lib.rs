@@ -65,7 +65,7 @@ pub fn run() {
             ipc::settings_delete_model_config,
             ipc::settings_bind_purposes,
             ipc::settings_update,
-            ipc::demo_task
+            ipc::settings_test_connection
         ])
         .run(tauri::generate_context!());
 

@@ -108,26 +108,12 @@ pub async fn settings_update(
     Ok(OkResponse::ok())
 }
 
-// ---------------------------------------------------------------------------
-// 开发自检（INFRA-004）
-// ---------------------------------------------------------------------------
-
-/// 开发自检命令：演示长任务进度事件链路。AI-103 完成后随设置页自检面板移除。
-#[tauri::command]
-pub async fn demo_task(
-    runner: State<'_, crate::tasks::TaskRunner>,
-) -> Result<TaskHandle, ApiError> {
-    let runner = runner.inner().clone();
-    runner
-        .spawn(
-            TaskKind::Generation,
-            serde_json::json!({ "demo": true }),
-            |progress| async move {
-                progress.progress("framework", None, "演示任务：生成框架");
-                progress.progress("section", None, "演示任务：生成题目");
-                progress.progress("verify", Some(1), "演示任务：核验第 1 轮");
-                Ok(serde_json::json!({ "paper_id": "demo-paper" }))
-            },
-        )
-        .await
+/// 测试指定模型配置的连通性（设置页「测试连接」）；成功返回 ok，失败带结构化错误。
+#[tauri::command(rename_all = "snake_case")]
+pub async fn settings_test_connection(
+    ai: State<'_, crate::ai::AiClient>,
+    config_id: String,
+) -> Result<OkResponse, ApiError> {
+    ai.inner().probe_config(&config_id).await?;
+    Ok(OkResponse::ok())
 }

@@ -10,8 +10,10 @@ use serde_json::{json, Value};
 
 use super::budget::budget_for;
 use super::parse::{parse_completion_body, status_error, ParsedCompletion};
-use crate::domain::settings::{resolve_for_purpose, Purpose};
-use crate::ipc::{ApiError, AppError, ErrorCode};
+use crate::domain::settings::{
+    resolve_by_id, resolve_for_purpose, Purpose, ResolvedModelConfig,
+};
+use crate::ipc::{ApiError, ErrorCode};
 use crate::platform::CredentialStore;
 use crate::storage::Database;
 
@@ -141,6 +143,17 @@ impl AiClient {
     pub async fn probe(&self, purpose: Purpose) -> Result<(), ApiError> {
         let resolved = resolve_for_purpose(&self.db, self.store.as_ref(), purpose)
             .map_err(ApiError::from)?;
+        self.probe_resolved(&resolved).await
+    }
+
+    /// 按配置 id 探测连通性（不要求已绑定用途，设置页「测试连接」直接调用）。
+    pub async fn probe_config(&self, config_id: &str) -> Result<(), ApiError> {
+        let resolved =
+            resolve_by_id(&self.db, self.store.as_ref(), config_id).map_err(ApiError::from)?;
+        self.probe_resolved(&resolved).await
+    }
+
+    async fn probe_resolved(&self, resolved: &ResolvedModelConfig) -> Result<(), ApiError> {
         let url = format!("{}/models", resolved.config.base_url.trim_end_matches('/'));
 
         let response = self
@@ -262,6 +275,7 @@ mod tests {
     use std::sync::{Arc, Mutex};
 
     use super::*;
+    use crate::ipc::AppError;
     use crate::platform::key_ref_for_model_config;
 
     #[derive(Default)]
@@ -465,6 +479,29 @@ mod tests {
 
         assert_eq!(err.code, ErrorCode::NoModelBound);
         assert!(requests.lock().unwrap().is_empty(), "不得借用其他用途");
+    }
+
+    #[test]
+    fn probe_config_rejects_unknown_config() {
+        let (base_url, requests) = spawn_mock(vec![]);
+        let (client, _) = client_with(&base_url, vec![Purpose::Chat]);
+
+        let err = block_on(client.probe_config("missing-config")).expect_err("未知配置应报错");
+        assert_eq!(err.code, ErrorCode::ConfigNotFound);
+        assert!(requests.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn probe_config_works_without_purpose_binding() {
+        let (base_url, requests) = spawn_mock(vec![(200, "{}".to_string())]);
+        // 不绑定任何用途，模拟「刚新增但未绑定用途」的配置
+        let (client, _) = client_with(&base_url, vec![]);
+
+        block_on(client.probe_config("test-config")).expect("按配置 id 探测应成功");
+
+        let request = requests.lock().unwrap().first().cloned().unwrap();
+        assert!(request.starts_with("GET /v1/models"));
+        assert!(request.contains("Bearer sk-test-key"));
     }
 
     #[test]
