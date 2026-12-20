@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import ChatDrawer from "@/features/chat/ChatDrawer";
 import ExamPage from "@/features/exam/ExamPage";
 import GenerationPage from "@/features/generation/GenerationPage";
@@ -6,6 +7,7 @@ import PaperDetailPage from "@/features/paper/PaperDetailPage";
 import PaperLibraryPage from "@/features/paper/PaperLibraryPage";
 import SettingsPage from "@/features/settings/SettingsPage";
 import { useOnlineStatus } from "@/shared/hooks/useOnlineStatus";
+import { useChatStore } from "@/stores/chat";
 import { isImmersive, useNavStore, type Route } from "@/stores/nav";
 
 function renderPage(route: Route) {
@@ -36,7 +38,17 @@ export default function AppShell() {
   const drawerOpen = useNavStore((state) => state.drawerOpen);
   const setDrawerOpen = useNavStore((state) => state.setDrawerOpen);
   const toggleDrawer = useNavStore((state) => state.toggleDrawer);
+  const setActivePaperId = useChatStore((state) => state.setActivePaperId);
   const online = useOnlineStatus();
+
+  // 对话按当前试卷归集（FR-030）：详情页/作答页直接取自路由，答卷详情页由页面自行设置
+  useEffect(() => {
+    if (route.name === "paperDetail" || route.name === "exam") {
+      setActivePaperId(route.paperId);
+    } else if (route.name !== "grading") {
+      setActivePaperId(null);
+    }
+  }, [route, setActivePaperId]);
 
   const immersive = isImmersive(route);
 

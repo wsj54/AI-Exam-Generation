@@ -306,3 +306,28 @@ export interface GenerationSessionView {
 export interface GenerationTaskAck {
   task_id: string;
 }
+
+/* ------------------------------------------------------------------ */
+/* AI 对话（API-015/016，AI-601）                                       */
+/* ------------------------------------------------------------------ */
+
+export interface ChatMessageView {
+  id: string;
+  paper_id: string;
+  role: "user" | "assistant" | string;
+  content: string;
+  context_attached: boolean;
+  created_at: string;
+}
+
+export interface ChatContextView {
+  paper_id: string;
+  /** restricted：作答中/待判分（护栏生效）；free：判分结束后可自由讨论 */
+  phase: "restricted" | "free" | string;
+  messages: ChatMessageView[];
+}
+
+export interface ChatSendResult {
+  task_id: string;
+  user_message_id: string;
+}

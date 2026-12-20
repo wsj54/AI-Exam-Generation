@@ -17,6 +17,13 @@ use crate::ipc::{ApiError, ErrorCode};
 use crate::platform::CredentialStore;
 use crate::storage::Database;
 
+/// 多轮对话历史中的一条消息。
+#[derive(Debug, Clone)]
+pub struct ChatTurn {
+    pub role: String,
+    pub content: String,
+}
+
 /// 一次调用请求。`max_tokens` / `temperature` 为空时按用途默认值（ARCH 8.2）。
 #[derive(Debug, Clone)]
 pub struct CompletionRequest {
@@ -26,6 +33,8 @@ pub struct CompletionRequest {
     pub json_object: bool,
     pub max_tokens: Option<u32>,
     pub temperature: Option<f32>,
+    /// 多轮历史（不含本轮 user），用于对话场景
+    pub history: Vec<ChatTurn>,
 }
 
 impl CompletionRequest {
@@ -37,6 +46,7 @@ impl CompletionRequest {
             json_object: true,
             max_tokens: None,
             temperature: None,
+            history: Vec::new(),
         }
     }
 
@@ -48,6 +58,7 @@ impl CompletionRequest {
             json_object: false,
             max_tokens: None,
             temperature: None,
+            history: Vec::new(),
         }
     }
 }
@@ -212,6 +223,14 @@ fn build_body(
     let mut messages = Vec::new();
     if let Some(system) = &request.system {
         messages.push(json!({ "role": "system", "content": system }));
+    }
+    for turn in &request.history {
+        let role = if turn.role == "assistant" {
+            "assistant"
+        } else {
+            "user"
+        };
+        messages.push(json!({ "role": role, "content": turn.content }));
     }
     messages.push(json!({ "role": "user", "content": request.user }));
 

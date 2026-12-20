@@ -11,17 +11,18 @@ use std::sync::Arc;
 use tauri::State;
 
 pub use dto::{
-    AppSettings, DraftSaved, ExamDetail, ExamSession, ExamStatus, ExamSummary, GenerationParamsView,
-    GenerationSessionView, GenerationStartInput, GenerationStartResult, GenerationTaskAck,
-    GradingItem, GradingStartResult, ModelConfig, ModelConfigInput, OkResponse, PaperDetail,
-    PaperSummary, Purpose, ScoreAdjustment, SectionSpec, SettingsSnapshot, TaskHandle, TaskKind,
-    VerifyIssue,
+    AppSettings, ChatContextView, ChatMessageView, ChatSendResult, DraftSaved, ExamDetail,
+    ExamSession, ExamStatus, ExamSummary, GenerationParamsView, GenerationSessionView,
+    GenerationStartInput, GenerationStartResult, GenerationTaskAck, GradingItem,
+    GradingStartResult, ModelConfig, ModelConfigInput, OkResponse, PaperDetail, PaperSummary,
+    Purpose, ScoreAdjustment, SectionSpec, SettingsSnapshot, TaskHandle, TaskKind, VerifyIssue,
 };
 pub use error::{ApiError, AppError, ErrorCode};
 
 use tauri::{AppHandle, Emitter};
 
 use crate::ai::CompletionProvider;
+use crate::domain::chat;
 use crate::domain::exam::{self, StartStrategy, SubmitMode};
 use crate::domain::generation::{session as gen_session, workflow as gen_workflow};
 use crate::domain::grading;
@@ -701,4 +702,101 @@ pub async fn grading_edit_question(
     let db = db.inner().clone();
     let ai = ai.inner().clone();
     grading::edit_question(&db, &ai, &exam_id, &question_id, question).await
+}
+
+// ---------------------------------------------------------------------------
+// AI 对话（API-015/016，AI-601）
+// ---------------------------------------------------------------------------
+
+/// 读取某试卷的对话上下文：当前对话阶段（restricted/free）与历史消息。
+#[tauri::command(rename_all = "snake_case")]
+pub async fn chat_get(
+    db: State<'_, Database>,
+    paper_id: String,
+) -> Result<ChatContextView, ApiError> {
+    let db = db.inner().clone();
+    run_blocking(db, move |db| {
+        library::get_paper_detail(db, &paper_id)?;
+        let phase = chat::phase_for_paper(db, &paper_id)?;
+        let messages = chat::list_messages(db, &paper_id)?;
+        Ok(ChatContextView {
+            paper_id,
+            phase: phase.as_str().to_string(),
+            messages,
+        })
+    })
+    .await
+}
+
+/// 发送对话消息（API-015）：异步生成回复并经 `chat.reply` 事件推送。
+#[tauri::command(rename_all = "snake_case")]
+pub async fn chat_send(
+    runner: State<'_, crate::tasks::TaskRunner>,
+    db: State<'_, Database>,
+    store: State<'_, Arc<dyn CredentialStore>>,
+    ai: State<'_, crate::ai::AiClient>,
+    paper_id: String,
+    content: String,
+    attach_context: Option<bool>,
+) -> Result<ChatSendResult, ApiError> {
+    let trimmed = content.trim().to_string();
+    if trimmed.is_empty() {
+        return Err(ApiError::with_message(
+            ErrorCode::InvalidValue,
+            "消息内容不能为空",
+        ));
+    }
+    let attach = attach_context.unwrap_or(false);
+
+    let db_clone = db.inner().clone();
+    let store_clone = store.inner().clone();
+    let pid = paper_id.clone();
+    let content_for_user = trimmed.clone();
+    let now = time::now_unix();
+    let user_message_id = run_blocking(db_clone.clone(), move |db| {
+        library::get_paper_detail(db, &pid)?;
+        settings::resolve_for_purpose(db, store_clone.as_ref(), Purpose::Chat)?;
+        chat::record_user_message(db, &pid, &content_for_user, attach, now)
+    })
+    .await?;
+
+    let ai: Arc<dyn CompletionProvider> = Arc::new(ai.inner().clone());
+    let pid_for_task = paper_id.clone();
+    let user_id_for_task = user_message_id.clone();
+    let content_for_task = trimmed;
+    let handle = runner
+        .inner()
+        .clone()
+        .spawn(
+            TaskKind::Chat,
+            serde_json::json!({ "paper_id": paper_id }),
+            move |_progress: Progress| async move {
+                chat::run_chat_task(
+                    &db_clone,
+                    ai.as_ref(),
+                    &pid_for_task,
+                    &user_id_for_task,
+                    &content_for_task,
+                    attach,
+                )
+                .await
+            },
+        )
+        .await?;
+
+    Ok(ChatSendResult {
+        task_id: handle.task_id,
+        user_message_id,
+    })
+}
+
+/// 清空某试卷的对话记录（API-016）。
+#[tauri::command(rename_all = "snake_case")]
+pub async fn chat_clear(
+    db: State<'_, Database>,
+    paper_id: String,
+) -> Result<OkResponse, ApiError> {
+    let db = db.inner().clone();
+    run_blocking(db, move |db| chat::clear_messages(db, &paper_id)).await?;
+    Ok(OkResponse::ok())
 }

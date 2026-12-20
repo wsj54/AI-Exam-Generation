@@ -84,7 +84,10 @@ pub fn run() {
             ipc::grading_start,
             ipc::grading_retry,
             ipc::grading_adjust_score,
-            ipc::grading_edit_question
+            ipc::grading_edit_question,
+            ipc::chat_get,
+            ipc::chat_send,
+            ipc::chat_clear
         ])
         .run(tauri::generate_context!());
 

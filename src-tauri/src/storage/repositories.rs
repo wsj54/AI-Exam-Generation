@@ -291,6 +291,15 @@ pub fn list_chat_messages_by_paper(
     Ok(rows)
 }
 
+/// 清空某试卷的全部对话记录（BR-023）。
+pub fn delete_chat_messages_by_paper(
+    conn: &Connection,
+    paper_id: &str,
+) -> Result<usize, AppError> {
+    conn.execute("DELETE FROM chat_message WHERE paper_id = ?1", [paper_id])
+        .map_err(db_err("清空对话记录失败"))
+}
+
 // ---------------------------------------------------------------------------
 // 模型配置（ENT-05，密钥本体不入库）
 // ---------------------------------------------------------------------------

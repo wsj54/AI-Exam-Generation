@@ -293,3 +293,34 @@ pub struct GradingStartResult {
     pub task_id: Option<String>,
     pub status: ExamStatus,
 }
+
+/* ------------------------------------------------------------------ */
+/* AI 对话（API-015/016，AI-601）                                       */
+/* ------------------------------------------------------------------ */
+
+/// 对话消息视图（ENT-04）。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ChatMessageView {
+    pub id: String,
+    pub paper_id: String,
+    pub role: String,
+    pub content: String,
+    pub context_attached: bool,
+    pub created_at: String,
+}
+
+/// 对话上下文视图：当前阶段决定是否护栏受限（BR-007/008）。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ChatContextView {
+    pub paper_id: String,
+    /// restricted：作答中 / 已交卷待判分；free：判分结束后或未作答
+    pub phase: String,
+    pub messages: Vec<ChatMessageView>,
+}
+
+/// `chat_send` 返回：提交异步回复任务，回复经 `chat.reply` 事件推送。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ChatSendResult {
+    pub task_id: String,
+    pub user_message_id: String,
+}

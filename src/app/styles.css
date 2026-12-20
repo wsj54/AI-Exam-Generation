@@ -182,8 +182,110 @@ body {
 }
 
 .drawer__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   padding: 16px;
   overflow: auto;
+}
+
+.drawer__header-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+/* ---------- AI 对话抽屉内容（PG-007） ---------- */
+
+.chat-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+.chat-free-hint {
+  margin: 0;
+  padding: 8px 10px;
+  border-left: 3px solid rgba(76, 175, 80, 0.7);
+  background: rgba(76, 175, 80, 0.08);
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.chat-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat-message {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  max-width: 100%;
+}
+
+.chat-message--user {
+  align-self: flex-end;
+  background: rgba(64, 132, 255, 0.14);
+}
+
+.chat-message--assistant {
+  align-self: flex-start;
+  background: rgba(127, 127, 127, 0.12);
+}
+
+.chat-message__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  opacity: 0.65;
+}
+
+.chat-message__content {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.chat-waiting {
+  margin: 0;
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.chat-composer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  background: Canvas;
+}
+
+.chat-composer__input {
+  max-width: none;
+  width: 100%;
+  resize: vertical;
+}
+
+.chat-composer__attach {
+  font-size: 12px;
+}
+
+.chat-composer__actions {
+  display: flex;
+  justify-content: flex-end;
 }
 
 /* ---------- 开发自检与错误提示 ---------- */

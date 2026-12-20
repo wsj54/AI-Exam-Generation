@@ -52,7 +52,14 @@ export interface ExamTimeupPayload {
 
 export interface ChatReplyPayload {
   task_id: string;
-  message: string;
+  paper_id?: string;
+  message_id?: string;
+  /** AI 回复正文（非流式整段返回） */
+  message?: string;
+  /** 护栏后置检查是否替换了越界输出 */
+  replaced?: boolean;
+  /** 调用失败时的结构化错误 */
+  error?: ApiError;
 }
 
 /** 订阅任意后端事件，返回取消订阅函数。 */

@@ -11,6 +11,7 @@ import {
   onGradingProgress,
   type GradingFinishedPayload,
 } from "@/services/ipc";
+import { useChatStore } from "@/stores/chat";
 import { useNavStore } from "@/stores/nav";
 import type {
   ExamDetail,
@@ -33,6 +34,7 @@ interface Props {
 export default function GradingPage({ examId }: Props) {
   const navigate = useNavStore((state) => state.navigate);
   const toggleDrawer = useNavStore((state) => state.toggleDrawer);
+  const setActivePaperId = useChatStore((state) => state.setActivePaperId);
   const online = useOnlineStatus();
 
   const [detail, setDetail] = useState<ExamDetail | null>(null);
@@ -77,6 +79,13 @@ export default function GradingPage({ examId }: Props) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // 对话抽屉按本答卷所属试卷归集
+  useEffect(() => {
+    if (detail?.paper_id) {
+      setActivePaperId(detail.paper_id);
+    }
+  }, [detail?.paper_id, setActivePaperId]);
 
   // 判分进度与完成事件（ARCH 7.1.3）
   useEffect(() => {
