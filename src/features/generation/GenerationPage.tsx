@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import ConfirmDialog from "@/shared/components/ConfirmDialog";
 import ErrorNotice from "@/shared/components/ErrorNotice";
+import Icon from "@/shared/components/Icon";
 import { useOnlineStatus } from "@/shared/hooks/useOnlineStatus";
 import { formatRemaining } from "@/shared/utils/time";
 import { call, IpcError } from "@/services/ipc";
@@ -282,226 +283,311 @@ export default function GenerationPage() {
     error instanceof IpcError && error.code === "NO_MODEL_BOUND";
 
   return (
-    <section className="page">
-      <header className="page__header">
-        <div className="page__title-row">
-          <button type="button" onClick={handleBack}>
-            返回
-          </button>
-          <h2>新建出卷</h2>
-          {status && (
-            <span className="badge">
-              {GENERATION_STATUS_LABELS[status] ?? status}
-            </span>
-          )}
-        </div>
+    <>
+      <div className="gen-top">
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={handleBack}
+          aria-label="放弃出卷"
+          title="返回"
+        >
+          <Icon name="arrow-left" />
+        </button>
+        <b>新建出卷</b>
+        <span className="page-sub">
+          对话补齐 6 项信息 → 确认框架 → 自动出题与核验
+        </span>
+        {status && (
+          <span className="tag t-mute">
+            {GENERATION_STATUS_LABELS[status] ?? status}
+          </span>
+        )}
         {session?.params && (
-          <span className="page__meta">
+          <span className="page-sub" style={{ marginLeft: "auto" }}>
             {session.params.stage} · {session.params.subject} ·{" "}
             {session.params.total_score} 分 · {session.params.duration_minutes}{" "}
             分钟
           </span>
         )}
-      </header>
+      </div>
 
-      {!online && (
-        <p className="banner banner--warn">
-          网络不可用：出卷、核验不可用，已生成的内容不会丢失，请恢复网络后继续。
-        </p>
-      )}
+      <div className="gen-wrap">
+        <div className="chat-flow">
+          <div className="msg msg-ai reveal">
+            <div className="msg-ava">
+              <Icon name="sparkles" />
+            </div>
+            <div className="msg-body">
+              {`你好，我来帮你出一套自测卷。出卷前需要 6 项必要信息：
+1. 学习阶段（小学 / 初中 / 高中 / 大学）
+2. 科目
+3. 总分
+4. 限时（分钟）
+5. 难度
+6. 题型结构（各题型题量与分值分配）
 
-      {error !== null && (
-        <div className="generation-error">
-          <ErrorNotice error={error} />
-          {notBound && (
-            <button
-              type="button"
-              onClick={() => navigate({ name: "settings" })}
-            >
-              去设置
-            </button>
-          )}
-        </div>
-      )}
-
-      {loading && !session ? (
-        <p className="page__hint">正在恢复未完成的出卷…</p>
-      ) : session ? (
-        <GenerationSessionPanel
-          session={session}
-          online={online}
-          busy={busy}
-          elapsed={elapsed}
-          showAdjust={showAdjust}
-          adjustText={adjustText}
-          onToggleAdjust={() => setShowAdjust((value) => !value)}
-          onChangeAdjust={setAdjustText}
-          onConfirm={() => void confirmFramework()}
-          onSubmitAdjust={() => void confirmFramework(adjustText)}
-          onResume={(decision) => void resume(decision)}
-          onRequestCancel={() => setConfirmCancel(true)}
-        />
-      ) : (
-        <form className="settings-form generation-form" onSubmit={handleStart}>
-          <p className="assistant-message" role="note">
-            你好，我是出卷助手。请告诉我学习阶段、科目、总分、限时、难度和题型结构；
-            如果含听力题，还需要确认听力最大播放次数。
-          </p>
-
-          {notice !== null && (
-            <p className="assistant-message assistant-message--ask" role="status">
-              {notice}
-            </p>
-          )}
-
-          <div className="form-grid">
-            <label className="field">
-              <span>学习阶段</span>
-              <input
-                type="text"
-                value={form.stage}
-                onChange={(e) => updateField("stage", e.target.value)}
-                placeholder="例如：初中"
-              />
-            </label>
-            <label className="field">
-              <span>科目</span>
-              <input
-                type="text"
-                value={form.subject}
-                onChange={(e) => updateField("subject", e.target.value)}
-                placeholder="例如：物理"
-              />
-            </label>
-            <label className="field">
-              <span>总分</span>
-              <input
-                type="number"
-                min={1}
-                max={300}
-                value={form.total_score}
-                onChange={(e) => updateField("total_score", e.target.value)}
-                placeholder="例如：100"
-              />
-            </label>
-            <label className="field">
-              <span>限时（分钟）</span>
-              <input
-                type="number"
-                min={1}
-                max={600}
-                value={form.duration_minutes}
-                onChange={(e) => updateField("duration_minutes", e.target.value)}
-                placeholder="例如：90"
-              />
-            </label>
-            <label className="field">
-              <span>难度</span>
-              <input
-                type="text"
-                value={form.difficulty}
-                onChange={(e) => updateField("difficulty", e.target.value)}
-                placeholder="例如：中等"
-              />
-            </label>
+请在下方填写，缺什么我会追问。`}
+            </div>
           </div>
 
-          <fieldset className="field">
-            <legend>题型结构（题型、题量、每题分值需合计等于总分）</legend>
-            <div className="section-rows">
-              {form.sections.map((row, index) => (
-                <div key={index} className="section-row">
-                  <select
-                    value={row.type}
-                    onChange={(e) => updateSection(index, { type: e.target.value })}
-                    aria-label="题型"
-                  >
-                    {QUESTION_TYPE_OPTIONS.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="number"
-                    min={1}
-                    value={row.count}
-                    onChange={(e) => updateSection(index, { count: e.target.value })}
-                    placeholder="题量"
-                    aria-label="题量"
-                  />
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.5"
-                    value={row.score_per_question}
-                    onChange={(e) =>
-                      updateSection(index, { score_per_question: e.target.value })
-                    }
-                    placeholder="每题分值"
-                    aria-label="每题分值"
-                  />
+          {!online && (
+            <div className="exam-banner" role="note">
+              <Icon name="alert" />
+              <span>
+                网络不可用：出卷、核验不可用，已生成的内容不会丢失，请恢复网络后继续。
+              </span>
+            </div>
+          )}
+
+          {error !== null && (
+            <div>
+              <ErrorNotice error={error} />
+              {notBound && (
+                <div className="page-actions" style={{ marginTop: 8 }}>
                   <button
                     type="button"
-                    onClick={() => removeSection(index)}
-                    disabled={form.sections.length <= 1}
+                    className="btn btn-primary btn-sm"
+                    onClick={() => navigate({ name: "settings" })}
                   >
-                    移除
+                    去设置
                   </button>
                 </div>
-              ))}
-              <button type="button" onClick={addSection}>
-                添加题型
-              </button>
+              )}
             </div>
-          </fieldset>
-
-          <label className="checkbox">
-            <input
-              type="checkbox"
-              checked={form.has_listening}
-              onChange={(e) => updateField("has_listening", e.target.checked)}
-            />
-            含听力题
-          </label>
-
-          {form.has_listening && (
-            <label className="field">
-              <span>每段音频最大播放次数（1～5，默认 2）</span>
-              <input
-                type="number"
-                min={1}
-                max={5}
-                value={form.listen_max_plays}
-                onChange={(e) => updateField("listen_max_plays", e.target.value)}
-              />
-            </label>
           )}
 
-          <div className="page__actions">
-            <button
-              type="submit"
-              className="button--primary"
-              disabled={busy || !online}
-              title={!online ? "网络不可用，出卷需联网" : undefined}
-            >
-              {busy ? "发送中…" : "发送出卷要求"}
-            </button>
-          </div>
-        </form>
-      )}
+          {loading && !session ? (
+            <div className="card card-pad reveal">
+              <div className="grade-progress">
+                <div className="spinner" />
+                正在恢复未完成的出卷…
+              </div>
+            </div>
+          ) : session ? (
+            <GenerationSessionPanel
+              session={session}
+              online={online}
+              busy={busy}
+              elapsed={elapsed}
+              showAdjust={showAdjust}
+              adjustText={adjustText}
+              onToggleAdjust={() => setShowAdjust((value) => !value)}
+              onChangeAdjust={setAdjustText}
+              onConfirm={() => void confirmFramework()}
+              onSubmitAdjust={() => void confirmFramework(adjustText)}
+              onResume={(decision) => void resume(decision)}
+              onRequestCancel={() => setConfirmCancel(true)}
+            />
+          ) : (
+            <>
+              {notice !== null && (
+                <div className="msg msg-ai reveal">
+                  <div className="msg-ava">
+                    <Icon name="sparkles" />
+                  </div>
+                  <div className="msg-body" role="status">
+                    {notice}
+                  </div>
+                </div>
+              )}
+
+              <form className="card card-pad reveal" onSubmit={handleStart}>
+                <div className="section-title">
+                  <Icon name="file-text" /> 出卷信息
+                </div>
+
+                <div className="form-grid">
+                  <div className="field">
+                    <label htmlFor="genStage">学习阶段</label>
+                    <input
+                      id="genStage"
+                      className="input"
+                      type="text"
+                      value={form.stage}
+                      onChange={(e) => updateField("stage", e.target.value)}
+                      placeholder="例如：初中"
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="genSubject">科目</label>
+                    <input
+                      id="genSubject"
+                      className="input"
+                      type="text"
+                      value={form.subject}
+                      onChange={(e) => updateField("subject", e.target.value)}
+                      placeholder="例如：物理"
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="genTotal">总分</label>
+                    <input
+                      id="genTotal"
+                      className="input"
+                      type="number"
+                      min={1}
+                      max={300}
+                      value={form.total_score}
+                      onChange={(e) => updateField("total_score", e.target.value)}
+                      placeholder="例如：100"
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="genDuration">限时（分钟）</label>
+                    <input
+                      id="genDuration"
+                      className="input"
+                      type="number"
+                      min={1}
+                      max={600}
+                      value={form.duration_minutes}
+                      onChange={(e) =>
+                        updateField("duration_minutes", e.target.value)
+                      }
+                      placeholder="例如：90"
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="genDifficulty">难度</label>
+                    <input
+                      id="genDifficulty"
+                      className="input"
+                      type="text"
+                      value={form.difficulty}
+                      onChange={(e) => updateField("difficulty", e.target.value)}
+                      placeholder="例如：中等"
+                    />
+                  </div>
+                </div>
+
+                <div className="field">
+                  <label>题型结构（题型、题量、每题分值需合计等于总分）</label>
+                  <div className="section-rows">
+                    {form.sections.map((row, index) => (
+                      <div key={index} className="section-row">
+                        <select
+                          className="input"
+                          value={row.type}
+                          onChange={(e) =>
+                            updateSection(index, { type: e.target.value })
+                          }
+                          aria-label="题型"
+                        >
+                          {QUESTION_TYPE_OPTIONS.map((option) => (
+                            <option key={option.value} value={option.value}>
+                              {option.label}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          className="input"
+                          type="number"
+                          min={1}
+                          value={row.count}
+                          onChange={(e) =>
+                            updateSection(index, { count: e.target.value })
+                          }
+                          placeholder="题量"
+                          aria-label="题量"
+                        />
+                        <input
+                          className="input"
+                          type="number"
+                          min={0}
+                          step="0.5"
+                          value={row.score_per_question}
+                          onChange={(e) =>
+                            updateSection(index, {
+                              score_per_question: e.target.value,
+                            })
+                          }
+                          placeholder="每题分值"
+                          aria-label="每题分值"
+                        />
+                        <button
+                          type="button"
+                          className="icon-btn danger"
+                          title="移除"
+                          aria-label="移除题型"
+                          onClick={() => removeSection(index)}
+                          disabled={form.sections.length <= 1}
+                        >
+                          <Icon name="trash" />
+                        </button>
+                      </div>
+                    ))}
+                    <div>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={addSection}
+                      >
+                        <Icon name="plus" />
+                        添加题型
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <label className="check-line">
+                  <input
+                    type="checkbox"
+                    checked={form.has_listening}
+                    onChange={(e) =>
+                      updateField("has_listening", e.target.checked)
+                    }
+                  />
+                  含听力题
+                </label>
+
+                {form.has_listening && (
+                  <div className="field" style={{ maxWidth: 280 }}>
+                    <label htmlFor="genListen">
+                      每段音频最大播放次数（1～5，默认 2）
+                    </label>
+                    <input
+                      id="genListen"
+                      className="input"
+                      type="number"
+                      min={1}
+                      max={5}
+                      value={form.listen_max_plays}
+                      onChange={(e) =>
+                        updateField("listen_max_plays", e.target.value)
+                      }
+                    />
+                  </div>
+                )}
+
+                <div className="page-actions">
+                  <button
+                    type="submit"
+                    className="btn btn-primary"
+                    disabled={busy || !online}
+                    title={!online ? "网络不可用，出卷需联网" : undefined}
+                  >
+                    <Icon name="send" />
+                    {busy ? "发送中…" : "发送出卷要求"}
+                  </button>
+                </div>
+              </form>
+            </>
+          )}
+        </div>
+      </div>
 
       {confirmCancel && (
         <ConfirmDialog
           title="放弃出卷"
-          message="确认放弃本次出卷？未保存的内容将被丢弃。"
-          confirmText="放弃出卷"
+          message="未保存的框架与对话内容将被丢弃。确认放弃本次出卷？"
+          confirmText="放弃并返回"
           danger
           onConfirm={() => void cancelGeneration()}
           onCancel={() => setConfirmCancel(false)}
         />
       )}
-    </section>
+    </>
   );
 }
 
@@ -538,23 +624,27 @@ function GenerationSessionPanel({
 
   if (session.status === "framework_ready") {
     return (
-      <div className="generation-panel">
-        <section className="settings-section">
-          <div className="settings-section__header">
-            <h3>结构化框架卡片</h3>
-            <span className="page__meta">
-              合计 {frameworkTotal(framework)} 分
-            </span>
+      <>
+        <div className="msg msg-ai reveal">
+          <div className="msg-ava">
+            <Icon name="sparkles" />
           </div>
+          <div className="msg-body">信息齐全了，先给你试卷框架确认：</div>
+        </div>
 
-          <table className="framework-table">
+        <div className="fw-card reveal">
+          <div className="fw-head">
+            <Icon name="list" />
+            试卷框架
+          </div>
+          <table>
             <thead>
               <tr>
-                <th>大题</th>
+                <th>小节</th>
                 <th>题型</th>
-                <th>题量</th>
-                <th>每题分值</th>
-                <th>小计</th>
+                <th className="num">题量</th>
+                <th className="num">每题分值</th>
+                <th className="num">小计</th>
               </tr>
             </thead>
             <tbody>
@@ -562,53 +652,65 @@ function GenerationSessionPanel({
                 <tr key={`${section.section}-${index}`}>
                   <td>{section.section}</td>
                   <td>{questionTypeLabel(section.type)}</td>
-                  <td>{section.count}</td>
-                  <td>{section.score_per_question}</td>
-                  <td>{section.count * section.score_per_question}</td>
+                  <td className="num">{section.count}</td>
+                  <td className="num">{section.score_per_question} 分</td>
+                  <td className="num">
+                    {section.count * section.score_per_question} 分
+                  </td>
                 </tr>
               ))}
+              <tr>
+                <td colSpan={4}>合计</td>
+                <td className="num">{frameworkTotal(framework)} 分</td>
+              </tr>
             </tbody>
           </table>
-
-          <div className="page__actions">
+          <div className="fw-actions">
             <button
               type="button"
-              className="button--primary"
+              className="btn btn-primary"
               onClick={onConfirm}
               disabled={busy || !online}
             >
               确认，开始出题
             </button>
-            <button type="button" onClick={onToggleAdjust} disabled={busy}>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={onToggleAdjust}
+              disabled={busy}
+            >
               {showAdjust ? "收起调整" : "继续调整"}
             </button>
           </div>
+        </div>
 
-          {showAdjust && (
-            <div className="settings-form">
-              <label className="field">
-                <span>调整意见</span>
-                <textarea
-                  className="exam-textarea"
-                  rows={3}
-                  value={adjustText}
-                  placeholder="例如：单选题减为 8 题，简答题每题 12 分"
-                  onChange={(e) => onChangeAdjust(e.target.value)}
-                />
-              </label>
-              <div className="page__actions">
-                <button
-                  type="button"
-                  onClick={onSubmitAdjust}
-                  disabled={busy || !online || adjustText.trim().length === 0}
-                >
-                  提交调整
-                </button>
-              </div>
+        {showAdjust && (
+          <div className="card card-pad reveal">
+            <div className="field">
+              <label htmlFor="adjustText">调整意见</label>
+              <textarea
+                id="adjustText"
+                className="input"
+                rows={3}
+                value={adjustText}
+                placeholder="例如：单选题减为 8 题，简答题每题 12 分"
+                onChange={(e) => onChangeAdjust(e.target.value)}
+              />
             </div>
-          )}
-        </section>
-      </div>
+            <div className="page-actions">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={onSubmitAdjust}
+                disabled={busy || !online || adjustText.trim().length === 0}
+              >
+                提交调整
+              </button>
+            </div>
+          </div>
+        )}
+      </>
     );
   }
 
@@ -616,38 +718,60 @@ function GenerationSessionPanel({
     const progress = session.last_progress;
     const roundText =
       progress?.round != null ? `（第 ${progress.round} 轮）` : "";
+    const frameworkDoing = session.status === "generating_framework";
     return (
-      <div className="generation-panel">
-        <section className="settings-section">
-          <div className="settings-section__header">
-            <h3>生成进度</h3>
-            <span className="page__meta">已用时 {formatRemaining(elapsed)}</span>
+      <>
+        <div className="msg msg-ai reveal">
+          <div className="msg-ava">
+            <Icon name="sparkles" />
           </div>
-          <p role="status" className="generation-progress">
+          <div className="msg-body" role="status">
             {progress ? progress.message : "正在处理…"}
             {roundText}
-          </p>
-          <p className="page__hint">
-            可以离开此页面，进度会保留；返回后继续查看。
-          </p>
-        </section>
-      </div>
+          </div>
+        </div>
+
+        <div className="steps-card reveal">
+          <div className={frameworkDoing ? "step doing" : "step done"}>
+            <span className="st-ic" />
+            <span>生成框架</span>
+          </div>
+          <div className={frameworkDoing ? "step" : "step doing"}>
+            <span className="st-ic" />
+            <span>生成题目与核验</span>
+          </div>
+          <div className="step">
+            <span className="st-ic" />
+            <span>保存试卷</span>
+          </div>
+        </div>
+
+        <div className="page-sub" style={{ textAlign: "center" }}>
+          已用时 {formatRemaining(elapsed)}，可以离开此页面，进度会保留；返回后继续查看。
+        </div>
+      </>
     );
   }
 
   if (session.status === "paused_failed") {
     return (
-      <div className="generation-panel">
-        <section className="settings-section">
-          <h3>出卷已暂停</h3>
-          <p className="banner banner--warn" role="alert">
+      <>
+        <div className="msg msg-ai reveal">
+          <div className="msg-ava">
+            <Icon name="sparkles" />
+          </div>
+          <div className="msg-body" role="alert">
             {session.error_message ?? "生成失败，请选择继续生成、重来或放弃。"}
-          </p>
-          <p className="page__hint">已完成的内容已保留。</p>
-          <div className="page__actions">
+          </div>
+        </div>
+        <div className="card card-pad reveal">
+          <div className="page-sub" style={{ marginBottom: 12 }}>
+            已完成的内容已保留。
+          </div>
+          <div className="page-actions">
             <button
               type="button"
-              className="button--primary"
+              className="btn btn-primary"
               onClick={() => onResume("continue")}
               disabled={busy || !online}
             >
@@ -655,38 +779,48 @@ function GenerationSessionPanel({
             </button>
             <button
               type="button"
+              className="btn btn-ghost"
               onClick={() => onResume("restart")}
               disabled={busy || !online}
             >
               重来
             </button>
-            <button type="button" onClick={onRequestCancel} disabled={busy}>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={onRequestCancel}
+              disabled={busy}
+            >
               放弃
             </button>
           </div>
-        </section>
-      </div>
+        </div>
+      </>
     );
   }
 
   if (session.status === "paused_verify") {
     return (
-      <div className="generation-panel">
-        <section className="settings-section">
-          <h3>核验 3 轮后仍未达标</h3>
-          <ul className="issue-list">
-            {session.verify_issues.map((issue, index) => (
-              <li key={`${issue.question_id}-${index}`}>
-                <strong>{issue.question_id || "整卷"}</strong>
-                <span className="badge">{issue.issue_type}</span>
-                <span>{issue.description}</span>
-              </li>
-            ))}
-          </ul>
-          <div className="page__actions">
+      <>
+        <div className="msg msg-ai reveal">
+          <div className="msg-ava">
+            <Icon name="sparkles" />
+          </div>
+          <div className="msg-body">核验 3 轮后仍未达标：</div>
+        </div>
+        <div className="card card-pad reveal">
+          {session.verify_issues.map((issue, index) => (
+            <div key={`${issue.question_id}-${index}`} className="qr-section">
+              <b>
+                {issue.question_id || "整卷"} · {issue.issue_type}
+              </b>
+              <div className="val reason">{issue.description}</div>
+            </div>
+          ))}
+          <div className="page-actions" style={{ marginTop: 14 }}>
             <button
               type="button"
-              className="button--primary"
+              className="btn btn-primary"
               onClick={() => onResume("accept")}
               disabled={busy}
             >
@@ -694,6 +828,7 @@ function GenerationSessionPanel({
             </button>
             <button
               type="button"
+              className="btn btn-ghost"
               onClick={() => onResume("continue")}
               disabled={busy || !online}
             >
@@ -701,26 +836,34 @@ function GenerationSessionPanel({
             </button>
             <button
               type="button"
+              className="btn btn-ghost"
               onClick={() => onResume("restart")}
               disabled={busy || !online}
             >
               重新生成
             </button>
-            <button type="button" onClick={onRequestCancel} disabled={busy}>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={onRequestCancel}
+              disabled={busy}
+            >
               放弃
             </button>
           </div>
-        </section>
-      </div>
+        </div>
+      </>
     );
   }
 
   return (
-    <div className="generation-panel">
-      <section className="settings-section">
-        <h3>{GENERATION_STATUS_LABELS[session.status] ?? session.status}</h3>
-        <p className="page__hint">请稍候…</p>
-      </section>
+    <div className="msg msg-ai reveal">
+      <div className="msg-ava">
+        <Icon name="sparkles" />
+      </div>
+      <div className="msg-body">
+        {GENERATION_STATUS_LABELS[session.status] ?? session.status}，请稍候…
+      </div>
     </div>
   );
 }

@@ -1,14 +1,31 @@
 import { useCallback, useEffect, useState } from "react";
+import { convertFileSrc } from "@tauri-apps/api/core";
 import ConfirmDialog from "@/shared/components/ConfirmDialog";
 import ErrorNotice from "@/shared/components/ErrorNotice";
+import Icon from "@/shared/components/Icon";
+import Modal from "@/shared/components/Modal";
+import Toast from "@/shared/components/Toast";
 import { durationMinutes, formatDateTime } from "@/shared/utils/time";
 import { call } from "@/services/ipc";
 import { useNavStore } from "@/stores/nav";
 import type { ExamSummary, OkResponse, PaperDetail } from "@/types/ipc";
-import { EXAM_STATUS_LABELS, QUESTION_TYPE_LABELS } from "./paperList";
+import {
+  EXAM_STATUS_LABELS,
+  EXAM_STATUS_TAGS,
+  QUESTION_TYPE_LABELS,
+} from "./paperList";
 
 interface Props {
   paperId: string;
+}
+
+function assetUrl(path: string): string {
+  try {
+    return convertFileSrc(path);
+  } catch {
+    // 非 Tauri 环境（如纯浏览器预览）下退回原路径
+    return path;
+  }
 }
 
 /** PG-002 试卷详情：元信息、预览（不含答案）、开始/继续作答、答卷历史、管理（TASK-202）。 */
@@ -50,6 +67,20 @@ export default function PaperDetailPage({ paperId }: Props) {
     void load();
   }, [load]);
 
+  function openRename() {
+    if (!detail) {
+      return;
+    }
+    setActionError(null);
+    setRenameValue(detail.name);
+    setRenaming(true);
+  }
+
+  function closeRename() {
+    setRenaming(false);
+    setActionError(null);
+  }
+
   async function commitRename() {
     const name = renameValue.trim();
     if (name.length === 0) {
@@ -61,7 +92,7 @@ export default function PaperDetailPage({ paperId }: Props) {
     try {
       await call<OkResponse>("paper_rename", { paper_id: paperId, name });
       setRenaming(false);
-      setNotice("试卷已重命名");
+      setNotice("已重命名");
       await load();
     } catch (err) {
       setActionError(err);
@@ -75,6 +106,7 @@ export default function PaperDetailPage({ paperId }: Props) {
     setActionError(null);
     try {
       await call<OkResponse>("paper_delete", { paper_id: paperId });
+      setNotice("试卷已删除");
       navigate({ name: "paperLibrary" });
     } catch (err) {
       setActionError(err);
@@ -82,204 +114,293 @@ export default function PaperDetailPage({ paperId }: Props) {
     }
   }
 
+  const backLink = (
+    <button type="button" className="back-link reveal" onClick={back}>
+      <Icon name="arrow-left" />
+      返回试卷库
+    </button>
+  );
+
   if (loading && !detail) {
     return (
-      <section className="page">
-        <p className="page__hint">加载中…</p>
-      </section>
+      <>
+        {backLink}
+        <div className="card grade-progress reveal">
+          <div className="spinner" />
+          加载中…
+        </div>
+      </>
     );
   }
 
   if (loadError !== null || !detail) {
     return (
-      <section className="page">
-        <header className="page__header">
-          <h2>试卷详情</h2>
-          <button type="button" onClick={back}>
-            返回试卷库
-          </button>
-        </header>
-        {loadError !== null && (
-          <ErrorNotice error={loadError} onRetry={() => void load()} />
-        )}
-      </section>
+      <>
+        {backLink}
+        <div className="card card-pad reveal">
+          <div className="empty">
+            <Icon name="alert" />
+            <b>未找到试卷</b>
+            <span>{loadError !== null ? "加载失败，请重试" : "该试卷不存在或已被删除"}</span>
+          </div>
+          {loadError !== null && (
+            <ErrorNotice error={loadError} onRetry={() => void load()} />
+          )}
+        </div>
+      </>
     );
   }
 
+  const questions = detail.content.questions;
   const missing = new Set(detail.missing_resources ?? []);
+  const hasListening = questions.some((question) => question.media?.kind === "audio");
+  const listenMax = detail.listen_max_plays ?? 2;
+
+  const meta: Array<[string, string]> = [
+    ["学习阶段", detail.stage],
+    ["科目", detail.subject],
+    ["总分", `${detail.total_score} 分`],
+    ["限时", `${detail.duration_minutes} 分钟`],
+    ["难度", detail.difficulty],
+    ["听力次数", hasListening ? `${listenMax} 次` : "不适用"],
+  ];
 
   return (
-    <section className="page">
-      <header className="page__header">
-        <div className="page__title-row">
-          <button type="button" onClick={back}>
-            返回
+    <>
+      {backLink}
+
+      <div className="page-head reveal">
+        <div>
+          <h1 className="page-title">{detail.name}</h1>
+          <div className="page-sub">
+            {detail.stage} · {detail.subject}
+          </div>
+        </div>
+        <div className="page-actions">
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => navigate({ name: "exam", paperId })}
+          >
+            <Icon name="play" />
+            {detail.has_draft ? "继续作答" : "开始作答"}
           </button>
-          <h2>{detail.name}</h2>
-          {detail.has_draft && <span className="badge badge--active">作答中</span>}
+          <button
+            type="button"
+            className="icon-btn"
+            title="重命名"
+            aria-label="重命名"
+            onClick={openRename}
+          >
+            <Icon name="pencil" />
+          </button>
+          <button
+            type="button"
+            className="icon-btn danger"
+            title="删除"
+            aria-label="删除"
+            disabled={busy}
+            onClick={() => setConfirmDelete(true)}
+          >
+            <Icon name="trash" />
+          </button>
         </div>
-        <div className="page__actions">
-          {renaming ? (
-            <>
-              <input
-                type="text"
-                value={renameValue}
-                autoFocus
-                onChange={(e) => setRenameValue(e.target.value)}
-                aria-label="新试卷名称"
-              />
-              <button type="button" onClick={() => void commitRename()} disabled={busy}>
-                保存
-              </button>
-              <button type="button" onClick={() => setRenaming(false)} disabled={busy}>
-                取消
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  setRenaming(true);
-                  setRenameValue(detail.name);
-                }}
-              >
-                重命名
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(true)}
-                disabled={busy}
-              >
-                删除
-              </button>
-            </>
-          )}
-        </div>
-      </header>
-
-      {actionError !== null && <ErrorNotice error={actionError} />}
-      {notice !== null && (
-        <p className="settings-notice" role="status">
-          {notice}
-        </p>
-      )}
-
-      <section className="meta-grid" aria-label="试卷元信息">
-        <span>学习阶段：{detail.stage}</span>
-        <span>科目：{detail.subject}</span>
-        <span>难度：{detail.difficulty}</span>
-        <span>总分：{detail.total_score}</span>
-        <span>限时：{detail.duration_minutes} 分钟</span>
-        <span>
-          听力最大播放次数：
-          {detail.listen_max_plays === null
-            ? "默认（2 次）"
-            : `${detail.listen_max_plays} 次`}
-        </span>
-        <span>创建时间：{formatDateTime(detail.created_at)}</span>
-      </section>
-
-      <div className="page__actions">
-        <button
-          type="button"
-          className="button--primary"
-          onClick={() => navigate({ name: "exam", paperId })}
-        >
-          {detail.has_draft ? "继续作答" : "开始作答"}
-        </button>
-        <span className="page__hint">
-          {detail.has_draft
-            ? "存在未完成的作答，进入后可继续上次进度。"
-            : "开始后将立即计时，计时期间不可暂停。"}
-        </span>
       </div>
 
-      <section className="detail-section">
-        <h3>题目预览</h3>
-        {detail.content.questions.length === 0 ? (
-          <p className="page__hint">该试卷暂无题目内容。</p>
+      {actionError !== null && !renaming && <ErrorNotice error={actionError} />}
+      {notice !== null && <Toast message={notice} onDone={() => setNotice(null)} />}
+
+      <div
+        className="card card-pad reveal"
+        style={{ animationDelay: "40ms", marginBottom: 16 }}
+      >
+        <div className="meta-grid">
+          {meta.map(([label, value]) => (
+            <div key={label} className="meta-item">
+              <i>{label}</i>
+              <b>{value}</b>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div
+        className="card card-pad reveal"
+        style={{ animationDelay: "80ms", marginBottom: 16 }}
+      >
+        <div className="section-title">
+          <Icon name="list" /> 题目预览
+          <span
+            className="page-sub"
+            style={{ display: "inline", marginLeft: 10, fontWeight: 400 }}
+          >
+            作答前不显示答案与评分标准
+          </span>
+        </div>
+        {questions.length === 0 ? (
+          <div className="empty">
+            <Icon name="file-text" />
+            <b>该试卷暂无题目内容</b>
+          </div>
         ) : (
-          <ol className="question-preview">
-            {detail.content.questions.map((question, index) => {
-              const mediaMissing =
-                question.media != null && missing.has(question.media.path);
-              return (
-                <li key={question.id} className="question-preview__item">
-                  <div className="question-preview__head">
-                    <strong>第 {index + 1} 题</strong>
-                    <span className="badge">
+          questions.map((question, index) => {
+            const media = question.media ?? null;
+            const mediaMissing = media !== null && missing.has(media.path);
+            return (
+              <div key={question.id} className="q-preview">
+                <div className="q-no">{index + 1}</div>
+                <div className="qp-body">
+                  <div className="qp-stem">{question.stem}</div>
+                  {media && media.kind === "image" && !mediaMissing && (
+                    <figure className="q-figure">
+                      <img
+                        src={assetUrl(media.path)}
+                        alt={media.note || "题目图片"}
+                        style={{ maxWidth: "100%", display: "block" }}
+                      />
+                      {media.note && <figcaption>{media.note}</figcaption>}
+                    </figure>
+                  )}
+                  {question.options && question.options.length > 0 && (
+                    <div className="qp-opts">
+                      {question.options.map((option, optionIndex) => (
+                        <div key={`${question.id}-${optionIndex}`}>
+                          {String.fromCharCode(65 + optionIndex)}. {option}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div className="qp-foot">
+                    <span className="tag t-mute">
                       {QUESTION_TYPE_LABELS[question.type] ?? question.type}
                     </span>
-                    <span className="page__meta">{question.score} 分</span>
+                    <span className="tag t-mute">{question.score} 分</span>
+                    {media && media.kind === "audio" && (
+                      <span className="tag t-mute">
+                        <Icon name="volume" />
+                        最大播放 {listenMax} 次
+                      </span>
+                    )}
+                    {mediaMissing && (
+                      <span className="tag t-danger">
+                        <Icon name="alert" />
+                        资源缺失
+                      </span>
+                    )}
                   </div>
-                  <p className="question-preview__stem">{question.stem}</p>
-                  {question.options && question.options.length > 0 && (
-                    <ul className="question-preview__options">
-                      {question.options.map((option) => (
-                        <li key={option}>{option}</li>
-                      ))}
-                    </ul>
-                  )}
-                  {question.media && (
-                    <p className="page__meta">
-                      {question.media.kind === "image" ? "含图片" : "含听力音频"}
-                      {question.media.note ? `（${question.media.note}）` : ""}
-                      {mediaMissing && (
-                        <span className="badge badge--danger">资源缺失</span>
-                      )}
-                    </p>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
+                </div>
+              </div>
+            );
+          })
         )}
-      </section>
+      </div>
 
-      <section className="detail-section">
-        <h3>答卷历史</h3>
-        {exams.length === 0 ? (
-          <p className="page__hint">尚未作答。</p>
-        ) : (
-          <ul className="exam-list">
-            {exams.map((exam) => {
-              const duration = durationMinutes(exam.started_at, exam.submitted_at);
-              return (
-                <li key={exam.id}>
-                  <button
-                    type="button"
-                    className="exam-row"
-                    onClick={() =>
-                      navigate({ name: "grading", examId: exam.id })
-                    }
-                  >
-                    <span className={`badge badge--${exam.status}`}>
-                      {EXAM_STATUS_LABELS[exam.status]}
-                    </span>
-                    <span>{formatDateTime(exam.started_at)}</span>
-                    <span>{duration === null ? "—" : `${duration} 分钟`}</span>
-                    <span>
-                      {exam.total_score === null ? "—" : `${exam.total_score} 分`}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+      <div className="card reveal" style={{ animationDelay: "120ms" }}>
+        <div className="card-pad">
+          <div className="section-title">
+            <Icon name="history" /> 答卷历史
+          </div>
+          {exams.length === 0 && (
+            <div className="empty">
+              <Icon name="file-text" />
+              <b>尚未作答</b>
+              <span>
+                点击右上角「{detail.has_draft ? "继续作答" : "开始作答"}
+                」，完成后答卷会归档在这里
+              </span>
+            </div>
+          )}
+        </div>
+        {exams.map((exam) => {
+          const duration = durationMinutes(exam.started_at, exam.submitted_at);
+          return (
+            <div
+              key={exam.id}
+              className="attempt-row"
+              role="button"
+              tabIndex={0}
+              onClick={() => navigate({ name: "grading", examId: exam.id })}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  navigate({ name: "grading", examId: exam.id });
+                }
+              }}
+            >
+              <span
+                className={exam.total_score === null ? "at-score null" : "at-score"}
+              >
+                {exam.total_score === null ? "—" : exam.total_score}
+              </span>
+              <span className={`tag ${EXAM_STATUS_TAGS[exam.status]}`}>
+                {EXAM_STATUS_LABELS[exam.status]}
+              </span>
+              <span className="at-date">{formatDateTime(exam.started_at)}</span>
+              <span className="at-dur">
+                {duration === null ? "" : `${duration} 分钟`}
+              </span>
+              <Icon name="chevron-right" />
+            </div>
+          );
+        })}
+      </div>
+
+      {renaming && (
+        <Modal
+          title="重命名试卷"
+          onClose={closeRename}
+          footer={
+            <>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={closeRename}
+                disabled={busy}
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => void commitRename()}
+                disabled={busy}
+              >
+                保存
+              </button>
+            </>
+          }
+        >
+          <div className="field">
+            <label htmlFor="detailRenameInput">试卷名称</label>
+            <input
+              id="detailRenameInput"
+              className="input"
+              maxLength={60}
+              value={renameValue}
+              autoFocus
+              onChange={(e) => setRenameValue(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  void commitRename();
+                }
+              }}
+            />
+            <div className="hint">重命名不影响试卷内容与作答记录</div>
+          </div>
+          {actionError !== null && <ErrorNotice error={actionError} />}
+        </Modal>
+      )}
 
       {confirmDelete && (
         <ConfirmDialog
           title="删除试卷"
-          message={`确认删除「${detail.name}」？删除后将一并删除该试卷的作答记录与对话记录，且不可恢复。`}
-          confirmText="确认删除"
+          message={`「${detail.name}」将一并删除该试卷的作答记录与对话记录，不可恢复。确认删除？`}
+          confirmText="删除"
           danger
           onConfirm={() => void deletePaper()}
           onCancel={() => setConfirmDelete(false)}
         />
       )}
-    </section>
+    </>
   );
 }

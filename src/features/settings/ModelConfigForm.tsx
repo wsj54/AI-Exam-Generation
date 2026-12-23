@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from "react";
 import ErrorNotice from "@/shared/components/ErrorNotice";
+import Icon from "@/shared/components/Icon";
+import Modal from "@/shared/components/Modal";
 import type { ModelConfig, ModelPurpose } from "@/types/ipc";
 import { useSettingsStore } from "@/stores/settings";
 import {
@@ -18,7 +20,9 @@ interface Props {
   onCancel: () => void;
 }
 
-/** 模型配置新增/编辑表单（PG-006）：密钥仅在写入时输入，编辑不回显明文。 */
+const FORM_ID = "model-config-form";
+
+/** 模型配置新增/编辑弹窗（PG-006）：密钥仅在写入时输入，编辑不回显明文。 */
 export default function ModelConfigForm({ initial, onSaved, onCancel }: Props) {
   const [values, setValues] = useState<ModelConfigFormValues>(() =>
     initial ? formFromConfig(initial) : emptyForm(),
@@ -69,84 +73,107 @@ export default function ModelConfigForm({ initial, onSaved, onCancel }: Props) {
   }
 
   return (
-    <form className="settings-form" onSubmit={handleSubmit}>
-      <h4>{initial ? `编辑配置：${initial.name}` : "新增模型配置"}</h4>
-
-      <label className="field">
-        <span>配置名称</span>
-        <input
-          type="text"
-          value={values.name}
-          onChange={(e) => update("name", e.target.value)}
-          placeholder="例如：默认配置"
-        />
-      </label>
-
-      <label className="field">
-        <span>接口地址（仅 HTTPS）</span>
-        <input
-          type="text"
-          value={values.base_url}
-          onChange={(e) => update("base_url", e.target.value)}
-          placeholder="https://api.example.com/v1"
-        />
-      </label>
-
-      <label className="field">
-        <span>模型标识</span>
-        <input
-          type="text"
-          value={values.model}
-          onChange={(e) => update("model", e.target.value)}
-          placeholder="例如：deepseek-v4-pro"
-        />
-      </label>
-
-      <fieldset className="field">
-        <legend>绑定用途</legend>
-        <div className="settings-form__purposes">
-          {PURPOSE_OPTIONS.map((purpose) => (
-            <label key={purpose} className="checkbox">
-              <input
-                type="checkbox"
-                checked={values.purposes.includes(purpose)}
-                onChange={(e) => togglePurpose(purpose, e.target.checked)}
-              />
-              {PURPOSE_LABELS[purpose]}
-            </label>
-          ))}
+    <Modal
+      title={initial ? "编辑配置" : "新增配置"}
+      wide
+      onClose={onCancel}
+      footer={
+        <>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={onCancel}
+            disabled={submitting}
+          >
+            取消
+          </button>
+          <button
+            type="submit"
+            form={FORM_ID}
+            className="btn btn-primary"
+            disabled={submitting}
+          >
+            {submitting ? "保存中…" : "保存"}
+          </button>
+        </>
+      }
+    >
+      <form id={FORM_ID} onSubmit={handleSubmit}>
+        <div className="field">
+          <label htmlFor="cfgName">名称</label>
+          <input
+            id="cfgName"
+            className="input"
+            value={values.name}
+            onChange={(e) => update("name", e.target.value)}
+            placeholder="例如：DeepSeek 官方"
+          />
         </div>
-      </fieldset>
 
-      <label className="field">
-        <span>API Key</span>
-        <input
-          type="password"
-          value={values.api_key}
-          onChange={(e) => update("api_key", e.target.value)}
-          placeholder={initial ? "留空表示不修改密钥" : "请输入 API Key"}
-          autoComplete="new-password"
-        />
-        <small className="page__hint">密钥保存在 Windows 凭据管理器，界面不回显明文。</small>
-      </label>
+        <div className="field">
+          <label htmlFor="cfgBase">接口地址 base</label>
+          <input
+            id="cfgBase"
+            className="input"
+            value={values.base_url}
+            onChange={(e) => update("base_url", e.target.value)}
+            placeholder="https://api.example.com/v1"
+          />
+        </div>
 
-      {errors.length > 0 && (
-        <ul className="form-errors" role="alert">
-          {errors.map((message) => (
-            <li key={message}>{message}</li>
-          ))}
-        </ul>
-      )}
-      {submitError !== null && <ErrorNotice error={submitError} />}
+        <div className="field">
+          <label htmlFor="cfgModel">模型标识 model</label>
+          <input
+            id="cfgModel"
+            className="input"
+            value={values.model}
+            onChange={(e) => update("model", e.target.value)}
+            placeholder="例如：deepseek-chat"
+          />
+        </div>
 
-      <div className="page__actions">
-        <button type="submit" disabled={submitting}>
-          {submitting ? "保存中…" : "保存"}
-        </button>
-        <button type="button" onClick={onCancel} disabled={submitting}>
-          取消
-        </button>
-      </div>
-    </form>
+        <div className="field">
+          <label htmlFor="cfgKey">API Key</label>
+          <input
+            id="cfgKey"
+            className="input"
+            type="password"
+            value={values.api_key}
+            onChange={(e) => update("api_key", e.target.value)}
+            placeholder={initial ? "留空则保持不变" : "请输入 API Key"}
+            autoComplete="new-password"
+          />
+          <div className="hint">保存后仅显示掩码，不明文回显（BR-017）</div>
+        </div>
+
+        <div className="field">
+          <label>用途绑定</label>
+          <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+            {PURPOSE_OPTIONS.map((purpose) => (
+              <label
+                key={purpose}
+                className="check-line"
+                style={{ marginBottom: 0 }}
+              >
+                <input
+                  type="checkbox"
+                  checked={values.purposes.includes(purpose)}
+                  onChange={(e) => togglePurpose(purpose, e.target.checked)}
+                />
+                {PURPOSE_LABELS[purpose]}
+              </label>
+            ))}
+          </div>
+        </div>
+
+        {errors.length > 0 && (
+          <div className="missing-tip" role="alert">
+            <Icon name="alert" />
+            <span>{errors.join("；")}</span>
+          </div>
+        )}
+        {submitError !== null && <ErrorNotice error={submitError} />}
+      </form>
+    </Modal>
   );
 }

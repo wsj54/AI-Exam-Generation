@@ -47,13 +47,9 @@ describe("试卷库列表过滤与分组（TASK-202 / PG-001）", () => {
     expect(filterPapers(papers, "化学")).toEqual([]);
   });
 
-  it("按学习阶段/科目分组并保持顺序", () => {
+  it("按学习阶段分组、阶段有序且组内保持顺序", () => {
     const groups = groupPapers(papers);
-    expect(groups.map((g) => `${g.stage}/${g.subject}`)).toEqual([
-      "初中/数学",
-      "高中/物理",
-      "高中/数学",
-    ]);
+    expect(groups.map((g) => g.stage)).toEqual(["初中", "高中"]);
     expect(groups.flatMap((g) => g.papers.map((p) => p.id))).toEqual([
       "p1",
       "p2",

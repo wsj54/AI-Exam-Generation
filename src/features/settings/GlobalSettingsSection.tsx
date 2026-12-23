@@ -1,5 +1,6 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import ErrorNotice from "@/shared/components/ErrorNotice";
+import Icon from "@/shared/components/Icon";
 import { useSettingsStore } from "@/stores/settings";
 import {
   IMAGE_WIDTH_RANGE,
@@ -30,24 +31,28 @@ export default function GlobalSettingsSection({ onNotice }: Props) {
     setListenPlays(String(appSettings.listen_default_plays));
   }, [appSettings]);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function save(nextImage: string, nextListen: string) {
     setSubmitError(null);
-
     const next = {
-      image_max_width: Number(imageWidth),
-      listen_default_plays: Number(listenPlays),
+      image_max_width: Number(nextImage),
+      listen_default_plays: Number(nextListen),
     };
     const formErrors = validateAppSettings(next);
     setErrors(formErrors);
     if (formErrors.length > 0) {
       return;
     }
+    if (
+      next.image_max_width === appSettings.image_max_width &&
+      next.listen_default_plays === appSettings.listen_default_plays
+    ) {
+      return;
+    }
 
     setSaving(true);
     try {
       await saveAppSettings(next);
-      onNotice("全局设置已保存");
+      onNotice("已保存");
     } catch (err) {
       setSubmitError(err);
     } finally {
@@ -56,53 +61,70 @@ export default function GlobalSettingsSection({ onNotice }: Props) {
   }
 
   return (
-    <section className="settings-section">
-      <div className="settings-section__header">
-        <h3>全局设置</h3>
+    <>
+      <div className="section-title reveal" style={{ animationDelay: "120ms" }}>
+        通用设置
       </div>
 
-      <form className="settings-form" onSubmit={handleSubmit}>
-        <label className="field">
-          <span>
-            图片最大显示宽度（{IMAGE_WIDTH_RANGE.min}～{IMAGE_WIDTH_RANGE.max} 像素，默认 800）
-          </span>
+      {errors.length > 0 && (
+        <div className="missing-tip" role="alert">
+          <Icon name="alert" />
+          <span>{errors.join("；")}</span>
+        </div>
+      )}
+      {submitError !== null && <ErrorNotice error={submitError} />}
+
+      <div className="card reveal" style={{ animationDelay: "160ms" }}>
+        <div className="set-row">
+          <div className="st-name">
+            <b>图片显示最大宽度</b>
+            <i>
+              默认 800 像素，高度等比缩放（BR-013，{IMAGE_WIDTH_RANGE.min}～
+              {IMAGE_WIDTH_RANGE.max}）
+            </i>
+          </div>
           <input
+            className="input"
             type="number"
             min={IMAGE_WIDTH_RANGE.min}
             max={IMAGE_WIDTH_RANGE.max}
+            step={50}
             value={imageWidth}
+            disabled={saving}
             onChange={(e) => setImageWidth(e.target.value)}
+            onBlur={() => void save(imageWidth, listenPlays)}
           />
-        </label>
-
-        <label className="field">
-          <span>
-            听力默认播放次数（{LISTEN_PLAYS_RANGE.min}～{LISTEN_PLAYS_RANGE.max} 次，默认 2）
-          </span>
+        </div>
+        <div className="set-row">
+          <div className="st-name">
+            <b>听力默认播放次数</b>
+            <i>
+              出卷时将按此默认值与你确认（BR-012，{LISTEN_PLAYS_RANGE.min}～
+              {LISTEN_PLAYS_RANGE.max} 次）
+            </i>
+          </div>
           <input
+            className="input"
             type="number"
             min={LISTEN_PLAYS_RANGE.min}
             max={LISTEN_PLAYS_RANGE.max}
+            step={1}
             value={listenPlays}
+            disabled={saving}
             onChange={(e) => setListenPlays(e.target.value)}
+            onBlur={() => void save(imageWidth, listenPlays)}
           />
-        </label>
-
-        {errors.length > 0 && (
-          <ul className="form-errors" role="alert">
-            {errors.map((message) => (
-              <li key={message}>{message}</li>
-            ))}
-          </ul>
-        )}
-        {submitError !== null && <ErrorNotice error={submitError} />}
-
-        <div className="page__actions">
-          <button type="submit" disabled={saving}>
-            {saving ? "保存中…" : "保存全局设置"}
-          </button>
         </div>
-      </form>
-    </section>
+      </div>
+
+      <div
+        className="card card-pad reveal"
+        style={{ animationDelay: "200ms", marginTop: 16 }}
+      >
+        <div className="page-sub">
+          <Icon name="key" /> API Key 加密存储于本机（Windows 凭据管理器），界面仅显示掩码。
+        </div>
+      </div>
+    </>
   );
 }

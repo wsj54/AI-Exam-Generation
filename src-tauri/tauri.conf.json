@@ -11,7 +11,7 @@
   "app": {
     "windows": [
       {
-        "title": "AI 试卷生成",
+        "title": "AI 试卷工坊",
         "width": 1280,
         "height": 800,
         "minWidth": 1024,

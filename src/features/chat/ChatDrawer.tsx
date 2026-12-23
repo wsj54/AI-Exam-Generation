@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import ConfirmDialog from "@/shared/components/ConfirmDialog";
 import ErrorNotice from "@/shared/components/ErrorNotice";
+import Icon from "@/shared/components/Icon";
 import { useOnlineStatus } from "@/shared/hooks/useOnlineStatus";
-import { formatDateTime } from "@/shared/utils/time";
 import {
   IPC_EVENTS,
   call,
@@ -13,12 +13,7 @@ import {
 import { useChatStore } from "@/stores/chat";
 import { useNavStore } from "@/stores/nav";
 import type { ChatContextView, ChatSendResult, OkResponse } from "@/types/ipc";
-import {
-  ATTACH_LABEL,
-  canSendChat,
-  chatEmptyText,
-  chatPhaseHint,
-} from "./chatLogic";
+import { canSendChat, chatEmptyText } from "./chatLogic";
 
 interface Props {
   open: boolean;
@@ -183,164 +178,183 @@ export default function ChatDrawer({ open, onClose }: Props) {
   const sendDisabled = sending || !canSendChat(input, waiting, online);
 
   return (
-    <aside className="drawer" role="dialog" aria-label="AI 对话">
-      <header className="drawer__header">
-        <h3>AI 对话</h3>
-        <div className="drawer__header-actions">
+    <>
+      <div className="scrim" onClick={onClose} />
+      <aside className="ai-drawer open" role="dialog" aria-modal="true" aria-label="AI 对话">
+        <header className="drawer-head">
+          <Icon name="sparkles" />
+          <b>AI 助手</b>
+          <span className="drawer-sub">
+            {activePaperId ? "当前试卷" : "未关联试卷"}
+          </span>
+          {activePaperId && (
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => setConfirmClear(true)}
+              disabled={messages.length === 0}
+              aria-label="清空对话"
+              title="清空对话"
+            >
+              <Icon name="trash" />
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => setConfirmClear(true)}
-            disabled={!activePaperId || messages.length === 0}
+            className="icon-btn"
+            onClick={onClose}
+            aria-label="关闭"
           >
-            清空
+            <Icon name="x" />
           </button>
-          <button type="button" onClick={onClose} aria-label="关闭对话">
-            关闭
-          </button>
-        </div>
-      </header>
+        </header>
 
-      <div className="drawer__body">
-        {!online && (
-          <p className="banner banner--warn">
-            网络不可用：AI 暂不可用，作答与浏览不受影响。
-          </p>
+        {activePaperId && phase === "restricted" && (
+          <div className="guard-banner" role="note">
+            <Icon name="shield" />
+            作答期求助模式：只解释题意与概念，不提供答案与解题思路
+          </div>
         )}
 
-        {!activePaperId ? (
-          <div className="chat-empty">
-            <p>对话按试卷归集。请先打开一份试卷（试卷详情、作答页或答卷详情），再从这里发起对话。</p>
-            <button type="button" onClick={() => navigate({ name: "paperLibrary" })}>
-              前往试卷库
-            </button>
-          </div>
-        ) : (
-          <>
-            <p
-              className={
-                phase === "restricted"
-                  ? "guardrail-hint"
-                  : "chat-free-hint"
-              }
-              role="note"
-            >
-              {chatPhaseHint(phase)}
-            </p>
+        <div className="drawer-msgs">
+          {!online && (
+            <div className="missing-tip" role="note">
+              <Icon name="alert" />
+              <span>网络不可用：AI 暂不可用，作答与浏览不受影响。</span>
+            </div>
+          )}
 
-            {error !== null && (
-              <ErrorNotice error={error} onRetry={() => void load()} />
-            )}
+          {error !== null && (
+            <ErrorNotice error={error} onRetry={() => void load()} />
+          )}
 
-            {loading && messages.length === 0 ? (
-              <p className="page__hint">加载对话记录…</p>
-            ) : messages.length === 0 ? (
-              <p className="page__hint">{chatEmptyText(phase)}</p>
-            ) : (
-              <ul className="chat-messages">
-                {messages.map((message) => (
-                  <li
-                    key={message.id}
-                    className={
-                      message.role === "user"
-                        ? "chat-message chat-message--user"
-                        : "chat-message chat-message--assistant"
-                    }
-                  >
-                    <div className="chat-message__meta">
-                      <span>{message.role === "user" ? "我" : "AI"}</span>
-                      <span>{formatDateTime(message.created_at)}</span>
-                      {message.context_attached && (
-                        <span className="badge">已附带界面内容</span>
-                      )}
-                    </div>
-                    <div className="chat-message__content">{message.content}</div>
-                  </li>
-                ))}
-              </ul>
-            )}
+          {!activePaperId ? (
+            <div className="chat-empty">
+              暂无对话记录。打开一份试卷后，对话将按试卷归集保存。
+              <div style={{ marginTop: 12 }}>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => navigate({ name: "paperLibrary" })}
+                >
+                  前往试卷库
+                </button>
+              </div>
+            </div>
+          ) : loading && messages.length === 0 ? (
+            <div className="chat-empty">加载对话记录…</div>
+          ) : messages.length === 0 ? (
+            <div className="chat-empty">{chatEmptyText(phase)}</div>
+          ) : (
+            messages.map((message) => (
+              <div
+                key={message.id}
+                className={message.role === "user" ? "msg msg-user" : "msg msg-ai"}
+              >
+                <div className="msg-ava">
+                  <Icon name={message.role === "user" ? "file-text" : "sparkles"} />
+                </div>
+                <div className="msg-body">
+                  {message.content}
+                  {message.context_attached && (
+                    <div className="chat-msg-ctx">已附带界面内容</div>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
 
-            {waiting && (
-              <p className="chat-waiting" role="status">
-                AI 正在思考…（等待期间可继续查看页面）
-              </p>
-            )}
+          {waiting && (
+            <div className="msg msg-ai">
+              <div className="msg-ava">
+                <Icon name="sparkles" />
+              </div>
+              <div className="msg-body typing" role="status">
+                <i />
+                <i />
+                <i />
+              </div>
+            </div>
+          )}
 
-            {actionError !== null && (
-              <div className="generation-error">
-                <ErrorNotice error={actionError} />
-                {notBound && (
+          {actionError !== null && (
+            <div>
+              <ErrorNotice error={actionError} />
+              {notBound && (
+                <div style={{ marginTop: 8 }}>
                   <button
                     type="button"
+                    className="btn btn-primary btn-sm"
                     onClick={() => navigate({ name: "settings" })}
                   >
                     去设置
                   </button>
-                )}
-              </div>
-            )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
-            <form className="chat-composer" onSubmit={handleSend}>
-              <textarea
-                className="exam-textarea chat-composer__input"
-                rows={3}
-                value={input}
-                placeholder={
-                  phase === "restricted"
-                    ? "可以问题意、概念与术语…"
-                    : "输入你想讨论的问题…"
-                }
-                disabled={!online || sending}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    e.currentTarget.form?.requestSubmit();
-                  }
-                }}
-              />
-              <label
-                className="checkbox chat-composer__attach"
-                title="勾选后本次对话会附带当前界面内容进入模型上下文，但不会显示在对话界面与记录中"
-              >
-                <input
-                  type="checkbox"
-                  checked={attach}
-                  disabled={!online || sending}
-                  onChange={(e) => setAttach(e.target.checked)}
-                />
-                {ATTACH_LABEL}
-              </label>
-              <div className="chat-composer__actions">
-                <button
-                  type="submit"
-                  className="button--primary"
-                  disabled={sendDisabled}
-                  title={
-                    !online
-                      ? "网络不可用，AI 暂不可用"
-                      : waiting
-                        ? "等待上一条回复"
-                        : undefined
-                  }
-                >
-                  {sending || waiting ? "等待回复…" : "发送"}
-                </button>
-              </div>
-            </form>
-          </>
-        )}
-      </div>
+        <label
+          className={activePaperId ? "ctx-row" : "ctx-row disabled"}
+          title={
+            activePaperId
+              ? "勾选后本次对话会附带当前界面内容进入模型上下文，但不会显示在对话界面与记录中"
+              : "当前页面没有打开的试卷，无可附带内容"
+          }
+        >
+          <input
+            type="checkbox"
+            checked={attach}
+            disabled={!activePaperId || !online || sending}
+            onChange={(e) => setAttach(e.target.checked)}
+          />
+          <span>附带当前试卷内容进入上下文</span>
+        </label>
+
+        <form className="drawer-input" onSubmit={handleSend}>
+          <input
+            type="text"
+            value={input}
+            placeholder={
+              !activePaperId
+                ? "请先打开一份试卷…"
+                : phase === "restricted"
+                  ? "可以问题意、概念与术语…"
+                  : "输入消息…"
+            }
+            autoComplete="off"
+            disabled={!activePaperId || !online || sending}
+            onChange={(e) => setInput(e.target.value)}
+          />
+          <button
+            type="submit"
+            className="btn btn-primary btn-icon"
+            aria-label="发送"
+            disabled={sendDisabled || !activePaperId}
+            title={
+              !online
+                ? "网络不可用，AI 暂不可用"
+                : waiting
+                  ? "等待上一条回复"
+                  : undefined
+            }
+          >
+            <Icon name="send" />
+          </button>
+        </form>
+      </aside>
 
       {confirmClear && (
         <ConfirmDialog
           title="清空对话"
-          message="确认清空该试卷的全部对话记录？清空后不可恢复。"
-          confirmText="确认清空"
+          message="将清空当前试卷的全部对话记录，不可恢复。确认清空？"
+          confirmText="清空"
           danger
           onConfirm={() => void handleClear()}
           onCancel={() => setConfirmClear(false)}
         />
       )}
-    </aside>
+    </>
   );
 }

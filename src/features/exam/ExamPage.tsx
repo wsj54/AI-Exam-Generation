@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import ConfirmDialog from "@/shared/components/ConfirmDialog";
 import ErrorNotice from "@/shared/components/ErrorNotice";
+import Icon from "@/shared/components/Icon";
+import Modal from "@/shared/components/Modal";
 import { useOnlineStatus } from "@/shared/hooks/useOnlineStatus";
 import { formatRemaining } from "@/shared/utils/time";
 import { call, IpcError } from "@/services/ipc";
@@ -298,64 +300,81 @@ export default function ExamPage({ paperId }: Props) {
     }
   }
 
+  const backToDetail = () => navigate({ name: "paperDetail", paperId });
+
   if (loading && !paper) {
     return (
-      <section className="page">
-        <p className="page__hint">加载中…</p>
-      </section>
+      <div className="exam-body">
+        <div className="card grade-progress reveal">
+          <div className="spinner" />
+          加载中…
+        </div>
+      </div>
     );
   }
 
   if (startError !== null) {
     return (
-      <section className="page">
-        <header className="page__header">
-          <h2>作答</h2>
-        </header>
+      <div className="exam-body">
+        <button type="button" className="back-link reveal" onClick={backToDetail}>
+          <Icon name="arrow-left" />
+          返回试卷详情
+        </button>
         <ErrorNotice error={startError} onRetry={() => void startExam()} />
-        <div className="page__actions">
-          <button type="button" onClick={() => navigate({ name: "paperDetail", paperId })}>
-            返回试卷详情
-          </button>
-        </div>
-      </section>
+      </div>
     );
   }
 
   if (draftExists) {
     return (
-      <section className="page">
-        <div className="overlay">
-          <div className="dialog" role="dialog" aria-modal="true" aria-label="继续作答">
-            <h3 className="dialog__title">存在未完成的作答</h3>
-            <p className="dialog__message">
-              该试卷有一份未完成的草稿。要继续上次作答，还是放弃草稿重新开始？
-            </p>
-            <div className="dialog__actions">
+      <>
+        <div className="exam-body">
+          <button type="button" className="back-link reveal" onClick={backToDetail}>
+            <Icon name="arrow-left" />
+            返回试卷详情
+          </button>
+          <div className="card card-pad reveal">
+            <div className="empty">
+              <Icon name="file-text" />
+              <b>存在未完成的作答</b>
+              <span>请选择继续上次作答，或放弃草稿重新开始。</span>
+            </div>
+          </div>
+        </div>
+        <Modal
+          title="存在未完成的作答"
+          onClose={backToDetail}
+          footer={
+            <>
               <button
                 type="button"
-                className="button--primary"
+                className="btn btn-ghost"
+                onClick={() => setRestartConfirm(true)}
+              >
+                放弃草稿、重新开始
+              </button>
+              <button type="button" className="btn btn-ghost" onClick={backToDetail}>
+                取消
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
                 onClick={() => void startExam("continue")}
               >
                 继续上次作答
               </button>
-              <button type="button" onClick={() => setRestartConfirm(true)}>
-                放弃草稿、重新开始
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate({ name: "paperDetail", paperId })}
-              >
-                返回试卷详情
-              </button>
-            </div>
+            </>
+          }
+        >
+          <div className="confirm-text">
+            该试卷有进行中的草稿，计时自开始作答起持续计算（关闭程序也不暂停）。可继续上次作答，或放弃草稿重新开始。
           </div>
-        </div>
+        </Modal>
         {restartConfirm && (
           <ConfirmDialog
-            title="重新开始作答"
-            message="将放弃已保存的草稿并重新计时，原草稿不可恢复。确认继续？"
-            confirmText="确认放弃并重新开始"
+            title="放弃草稿"
+            message="放弃后草稿与已用听力次数将被清除，不可恢复。确认放弃并重新开始？"
+            confirmText="放弃并重新开始"
             danger
             onConfirm={() => {
               setRestartConfirm(false);
@@ -364,89 +383,111 @@ export default function ExamPage({ paperId }: Props) {
             onCancel={() => setRestartConfirm(false)}
           />
         )}
-      </section>
+      </>
     );
   }
 
   if (!paper || !session) {
     return (
-      <section className="page">
-        <p className="page__hint">加载中…</p>
-      </section>
+      <div className="exam-body">
+        <div className="card grade-progress reveal">
+          <div className="spinner" />
+          加载中…
+        </div>
+      </div>
     );
   }
 
   // 已交卷（含超时恢复自动交卷）/ 判分中 / 待判分 / 已判分
   if (session.status !== "answering") {
+    const notBound =
+      actionError instanceof IpcError && actionError.code === "NO_MODEL_BOUND";
     return (
-      <section className="page">
-        <header className="page__header">
-          <h2>作答已结束</h2>
-          <span className={`badge badge--${session.status}`}>
-            {EXAM_STATUS_LABELS[session.status]}
-          </span>
-        </header>
-        <p>答案已锁定，不能修改。</p>
+      <div className="exam-body">
+        <button type="button" className="back-link reveal" onClick={backToDetail}>
+          <Icon name="arrow-left" />
+          返回试卷详情
+        </button>
 
         {session.status === "submitted" ? (
-          <div className="exam-result-panel">
-            <p>请选择算分方式：</p>
-            {!online && (
-              <p className="banner banner--warn">
-                网络不可用：交卷已保存，交卷后仅能转待判分；网络恢复后可补算。
-              </p>
-            )}
-            {actionError !== null && (
-              <div className="generation-error">
-                <ErrorNotice error={actionError} />
-                {actionError instanceof IpcError &&
-                  actionError.code === "NO_MODEL_BOUND" && (
-                    <button
-                      type="button"
-                      onClick={() => navigate({ name: "settings" })}
-                    >
-                      去设置
-                    </button>
+          <div className="card reveal">
+            <div className="pending-hero">
+              <Icon name="check" />
+              <h3>答案已锁定</h3>
+              <p>请选择算分方式：立即算分，或稍后补算（答案不变）。</p>
+
+              {!online && (
+                <div className="exam-banner" style={{ textAlign: "left" }} role="note">
+                  <Icon name="alert" />
+                  <span>
+                    网络不可用：交卷已保存，交卷后仅能转待判分；网络恢复后可补算。
+                  </span>
+                </div>
+              )}
+              {actionError !== null && (
+                <div style={{ textAlign: "left" }}>
+                  <ErrorNotice error={actionError} />
+                  {notBound && (
+                    <div className="page-actions" style={{ marginTop: 8 }}>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        onClick={() => navigate({ name: "settings" })}
+                      >
+                        去设置
+                      </button>
+                    </div>
                   )}
+                </div>
+              )}
+
+              <div className="page-actions" style={{ justifyContent: "center" }}>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={!online || gradingBusy}
+                  title={!online ? "网络不可用，暂不能立即算分" : undefined}
+                  onClick={() => void chooseGrading(true)}
+                >
+                  {gradingBusy ? "处理中…" : "立即算分"}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  disabled={gradingBusy}
+                  onClick={() => void chooseGrading(false)}
+                >
+                  稍后补算
+                </button>
               </div>
-            )}
-            <div className="page__actions">
-              <button
-                type="button"
-                className="button--primary"
-                disabled={!online || gradingBusy}
-                title={!online ? "网络不可用，暂不能立即算分" : undefined}
-                onClick={() => void chooseGrading(true)}
-              >
-                {gradingBusy ? "处理中…" : "立即算分"}
-              </button>
-              <button
-                type="button"
-                disabled={gradingBusy}
-                onClick={() => void chooseGrading(false)}
-              >
-                稍后补算
-              </button>
             </div>
           </div>
         ) : (
-          <div className="page__actions">
-            <button
-              type="button"
-              className="button--primary"
-              onClick={() => navigate({ name: "grading", examId: session.exam_id })}
-            >
-              查看答卷
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate({ name: "paperDetail", paperId })}
-            >
-              返回试卷详情
-            </button>
+          <div className="card card-pad reveal">
+            <div className="section-title">
+              <Icon name="history" /> 作答已结束 ·{" "}
+              {EXAM_STATUS_LABELS[session.status]}
+            </div>
+            <p className="page-sub" style={{ marginBottom: 14 }}>
+              答案已锁定，不能修改。
+            </p>
+            <div className="page-actions">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() =>
+                  navigate({ name: "grading", examId: session.exam_id })
+                }
+              >
+                查看答卷
+              </button>
+              <button type="button" className="btn btn-ghost" onClick={backToDetail}>
+                返回试卷详情
+              </button>
+            </div>
           </div>
         )}
-      </section>
+      </div>
     );
   }
 
@@ -469,149 +510,138 @@ export default function ExamPage({ paperId }: Props) {
     switch (question.type) {
       case "single_choice":
         return (
-          <div className="exam-options" role="radiogroup">
+          <div className="opts" role="radiogroup">
             {(question.options ?? []).map((option, index) => {
               const value = optionValue(option, index);
+              const checked = answers[question.id] === value;
+              const display = option.replace(/^[A-Za-z]\s*[.、．:：)）]\s*/, "");
               return (
-                <label key={`${question.id}-${index}`} className="exam-option">
+                <label
+                  key={`${question.id}-${index}`}
+                  className={checked ? "opt checked" : "opt"}
+                >
                   <input
                     type="radio"
                     name={`question-${question.id}`}
-                    checked={answers[question.id] === value}
+                    checked={checked}
                     onChange={() => updateAnswer(question.id, value)}
                   />
-                  {option}
+                  <span className="opt-key">
+                    {String.fromCharCode(65 + index)}.
+                  </span>
+                  <span>{display}</span>
                 </label>
               );
             })}
           </div>
         );
-      case "fill_in_blank": {
-        const blanks = Math.max(1, countBlanks(question.stem));
-        const values = fillValues(answers, question.id, blanks);
-        return (
-          <div className="exam-blanks">
-            {values.map((value, index) => (
-              <label key={`${question.id}-blank-${index}`} className="exam-blank">
-                <span>第 {index + 1} 空</span>
-                <input
-                  type="text"
-                  value={value}
-                  onChange={(e) => updateFill(question, index, e.target.value)}
-                />
-              </label>
-            ))}
-          </div>
-        );
-      }
       case "short_answer":
       case "essay": {
-        const value = typeof answers[question.id] === "string"
-          ? (answers[question.id] as string)
-          : "";
+        const value =
+          typeof answers[question.id] === "string"
+            ? (answers[question.id] as string)
+            : "";
         return (
           <textarea
-            className="exam-textarea"
-            rows={4}
+            className="input"
+            rows={5}
             value={value}
-            placeholder="请输入作答内容"
+            placeholder="在此作答…"
             onChange={(e) => updateAnswer(question.id, e.target.value)}
           />
         );
       }
+      default:
+        return null;
     }
   }
 
   return (
-    <section className="page exam-page">
-      <div className="exam-topbar">
-        <span
-          className={
-            isCountdownWarning(remaining)
-              ? "exam-countdown exam-countdown--warn"
-              : "exam-countdown"
-          }
-        >
-          剩余时间 {formatRemaining(remaining)}
-        </span>
-        <span className="page__meta">
-          已答 {answeredCount(questions, answers)} / {questions.length}
-        </span>
-        {draftText && (
-          <span
-            className={
-              draftStatus === "error"
-                ? "draft-status draft-status--error"
-                : "draft-status"
-            }
-            role="status"
+    <>
+      <div className="exam-top">
+        <div className="exam-top-inner">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => setExitConfirm(true)}
+            aria-label="退出作答"
+            title="退出作答"
           >
-            {draftText}
+            <Icon name="chevron-left" />
+          </button>
+          <div className="exam-title">{paper.name}</div>
+          <span
+            className="exam-progress"
+            style={draftStatus === "error" ? { color: "var(--danger)" } : undefined}
+          >
+            已答 {answeredCount(questions, answers)}/{questions.length} 题
+            {draftText ? ` · ${draftText}` : ""}
           </span>
-        )}
-        <span className="exam-topbar__spacer" />
-        <button
-          type="button"
-          onClick={toggleDrawer}
-          disabled={!online}
-          title={!online ? "网络不可用，AI 暂不可用" : undefined}
-        >
-          AI 对话
-        </button>
-        <button type="button" onClick={() => setExitConfirm(true)}>
-          退出
-        </button>
+          <div className={isCountdownWarning(remaining) ? "exam-timer warn" : "exam-timer"}>
+            <Icon name="clock" />
+            <span className="tt">{formatRemaining(remaining)}</span>
+            <span className="tl">剩余</span>
+          </div>
+        </div>
       </div>
 
-      <p className="guardrail-hint" role="note">
-        {GUARDRAIL_HINT}
-      </p>
+      <div className="exam-body">
+        {!online && (
+          <div className="exam-banner" role="note">
+            <Icon name="alert" />
+            <span>
+              网络不可用：AI 对话暂不可用；作答、听力与草稿保存不受影响，交卷后仅能转待判分。
+            </span>
+          </div>
+        )}
+        <div className="exam-banner reveal">
+          <Icon name="shield" />
+          <span>
+            {GUARDRAIL_HINT} 点击右下角助手按钮提问。
+          </span>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={toggleDrawer}
+            disabled={!online}
+            title={!online ? "网络不可用，AI 暂不可用" : undefined}
+          >
+            <Icon name="sparkles" />
+            唤起 AI 助手
+          </button>
+        </div>
+        {actionError !== null && <ErrorNotice error={actionError} />}
 
-      {!online && (
-        <p className="banner banner--warn">
-          网络不可用：AI 对话暂不可用；作答、听力与草稿保存不受影响，交卷后仅能转待判分。
-        </p>
-      )}
-      {actionError !== null && <ErrorNotice error={actionError} />}
-
-      <ol className="exam-questions">
         {questions.map((question, index) => {
           const media = question.media ?? null;
           const mediaMissing = media !== null && missing.has(media.path);
           const used = media ? (listenUsage[media.path] ?? 0) : 0;
+          const blanks = Math.max(1, countBlanks(question.stem));
+          const values = fillValues(answers, question.id, blanks);
+          const parts = question.stem.split(/[_＿]{2,}/);
+
           return (
-            <li key={question.id} className="exam-question">
-              <div className="exam-question__head">
-                <strong>第 {index + 1} 题</strong>
-                <span className="badge">
+            <div
+              key={question.id}
+              className="card q-card reveal"
+              style={{ animationDelay: `${Math.min(index * 40, 400)}ms` }}
+            >
+              <div className="q-head">
+                <span className="q-no">{index + 1}</span>
+                <span className="tag t-mute">
                   {QUESTION_TYPE_LABELS[question.type] ?? question.type}
                 </span>
-                <span className="page__meta">{question.score} 分</span>
+                <span className="q-score">{question.score} 分</span>
               </div>
-              <p className="exam-question__stem">{question.stem}</p>
-
-              {media && media.kind === "image" && (
-                mediaMissing ? (
-                  <p className="banner banner--warn">
-                    资源文件缺失，无法显示图片：{media.path}
-                  </p>
-                ) : (
-                  <img
-                    className="exam-question__image"
-                    src={assetUrl(media.path)}
-                    alt="题目图片"
-                    style={{ maxWidth: imageMaxWidth }}
-                  />
-                )
-              )}
 
               {media && media.kind === "audio" && (
                 mediaMissing ? (
-                  <p className="banner banner--warn">
-                    资源文件缺失，无法播放音频：{media.path}
-                  </p>
+                  <div className="missing-tip">
+                    <Icon name="alert" />
+                    <span>音频资源缺失，无法播放：{media.path}</span>
+                  </div>
                 ) : (
-                  <div className="exam-audio">
+                  <div className="listen-bar">
                     <audio
                       ref={(el) => {
                         audioRefs.current[media.path] = el;
@@ -621,37 +651,111 @@ export default function ExamPage({ paperId }: Props) {
                     />
                     <button
                       type="button"
+                      className="listen-play"
                       onClick={() => void handlePlayListen(question)}
                       disabled={used >= maxPlays}
+                      aria-label="播放听力材料"
                     >
-                      播放听力
+                      <Icon name="play" />
                     </button>
-                    <span className="page__meta">
-                      剩余 {listenRemaining(maxPlays, used)} 次 / 共 {maxPlays} 次
+                    <span className="listen-info">
+                      <b>听力材料</b> · 手动播放
                     </span>
-                    {used >= maxPlays && (
-                      <span className="badge badge--danger">已达上限</span>
-                    )}
+                    <span
+                      className={
+                        used >= maxPlays ? "listen-count used-up" : "listen-count"
+                      }
+                    >
+                      {used >= maxPlays
+                        ? "已达上限"
+                        : `剩余播放次数 ${listenRemaining(maxPlays, used)} / ${maxPlays}`}
+                    </span>
                   </div>
                 )
               )}
 
-              {renderAnswerInput(question)}
-            </li>
+              {question.type === "fill_in_blank" ? (
+                parts.length > 1 ? (
+                  <div className="q-stem fill-row">
+                    {parts.map((part, partIndex) => (
+                      <Fragment key={`${question.id}-part-${partIndex}`}>
+                        <span>{part}</span>
+                        {partIndex < parts.length - 1 && (
+                          <input
+                            className="input"
+                            type="text"
+                            value={values[partIndex] ?? ""}
+                            placeholder={`第 ${partIndex + 1} 空`}
+                            aria-label={`第 ${partIndex + 1} 空`}
+                            onChange={(e) =>
+                              updateFill(question, partIndex, e.target.value)
+                            }
+                          />
+                        )}
+                      </Fragment>
+                    ))}
+                  </div>
+                ) : (
+                  <>
+                    <div className="q-stem">{question.stem}</div>
+                    <div className="fill-row">
+                      {values.map((value, blankIndex) => (
+                        <input
+                          key={`${question.id}-blank-${blankIndex}`}
+                          className="input"
+                          type="text"
+                          value={value}
+                          placeholder={`第 ${blankIndex + 1} 空`}
+                          aria-label={`第 ${blankIndex + 1} 空`}
+                          onChange={(e) =>
+                            updateFill(question, blankIndex, e.target.value)
+                          }
+                        />
+                      ))}
+                    </div>
+                  </>
+                )
+              ) : (
+                <>
+                  <div className="q-stem">{question.stem}</div>
+                  {media && media.kind === "image" &&
+                    (mediaMissing ? (
+                      <div className="missing-tip">
+                        <Icon name="alert" />
+                        <span>图片资源缺失，无法显示：{media.path}</span>
+                      </div>
+                    ) : (
+                      <figure
+                        className="q-figure"
+                        style={{ maxWidth: imageMaxWidth }}
+                      >
+                        <img
+                          src={assetUrl(media.path)}
+                          alt={media.note || "题目图片"}
+                          style={{ maxWidth: "100%", display: "block" }}
+                        />
+                        {media.note && <figcaption>{media.note}</figcaption>}
+                      </figure>
+                    ))}
+                  {renderAnswerInput(question)}
+                </>
+              )}
+            </div>
           );
         })}
-      </ol>
+      </div>
 
-      <div className="exam-footer">
-        <button
-          type="button"
-          className="button--primary"
-          onClick={() => setSubmitConfirm(true)}
-          disabled={submitting}
-        >
-          交卷
-        </button>
-        <span className="page__hint">交卷后答案将锁定，不能修改。</span>
+      <div className="submit-bar">
+        <div className="submit-bar-inner">
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => setSubmitConfirm(true)}
+            disabled={submitting}
+          >
+            交卷
+          </button>
+        </div>
       </div>
 
       {submitConfirm && (
@@ -667,12 +771,12 @@ export default function ExamPage({ paperId }: Props) {
       {exitConfirm && (
         <ConfirmDialog
           title="退出作答"
-          message="草稿将保留，计时继续。确认退出？"
+          message="草稿已自动保存，计时不会暂停。"
           confirmText="退出"
-          onConfirm={() => navigate({ name: "paperDetail", paperId })}
+          onConfirm={backToDetail}
           onCancel={() => setExitConfirm(false)}
         />
       )}
-    </section>
+    </>
   );
 }

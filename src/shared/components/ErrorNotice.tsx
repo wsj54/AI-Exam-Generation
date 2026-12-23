@@ -1,3 +1,4 @@
+import Icon from "./Icon";
 import { IpcError, errorMessage } from "@/services/ipc";
 
 interface ErrorNoticeProps {
@@ -7,15 +8,16 @@ interface ErrorNoticeProps {
   onRetry?: () => void;
 }
 
-/** 统一错误提示：展示后端 message，按 retryable 决定是否给重试入口（ARCHITECTURE 7.5）。 */
+/** 统一错误提示（原型 missing-tip 样式），按 retryable 决定是否给重试入口。 */
 export default function ErrorNotice({ error, onRetry }: ErrorNoticeProps) {
   const retryable = error instanceof IpcError ? error.retryable : false;
 
   return (
-    <div className="error-notice" role="alert">
-      <span>{errorMessage(error)}</span>
+    <div className="missing-tip" role="alert">
+      <Icon name="alert" />
+      <span style={{ flex: 1 }}>{errorMessage(error)}</span>
       {retryable && onRetry && (
-        <button type="button" className="error-notice__retry" onClick={onRetry}>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={onRetry}>
           重试
         </button>
       )}

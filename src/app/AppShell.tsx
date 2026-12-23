@@ -6,6 +6,7 @@ import GradingPage from "@/features/grading/GradingPage";
 import PaperDetailPage from "@/features/paper/PaperDetailPage";
 import PaperLibraryPage from "@/features/paper/PaperLibraryPage";
 import SettingsPage from "@/features/settings/SettingsPage";
+import Icon from "@/shared/components/Icon";
 import { useOnlineStatus } from "@/shared/hooks/useOnlineStatus";
 import { useChatStore } from "@/stores/chat";
 import { isImmersive, useNavStore, type Route } from "@/stores/nav";
@@ -28,13 +29,14 @@ function renderPage(route: Route) {
 }
 
 /**
- * 应用外壳（IA-001）：左侧固定导航 + 右侧内容区 + 全局 AI 对话抽屉。
- * 作答页与出卷对话页为沉浸式视图，隐藏左侧导航并提供返回。
+ * 应用外壳（与 prototype 完全一致）：
+ * 左侧固定导航（品牌「AI 试卷工坊 / 个人自测工具」+ 新建出卷 + 试卷库/设置）
+ * + 右侧内容区 + 右下角 AI 助手按钮与对话抽屉；
+ * 作答页与出卷对话页为沉浸式视图，隐藏左侧导航。
  */
 export default function AppShell() {
   const route = useNavStore((state) => state.route);
   const navigate = useNavStore((state) => state.navigate);
-  const back = useNavStore((state) => state.back);
   const drawerOpen = useNavStore((state) => state.drawerOpen);
   const setDrawerOpen = useNavStore((state) => state.setDrawerOpen);
   const toggleDrawer = useNavStore((state) => state.toggleDrawer);
@@ -53,58 +55,63 @@ export default function AppShell() {
   const immersive = isImmersive(route);
 
   return (
-    <div className={immersive ? "shell shell--immersive" : "shell"}>
+    <div className={immersive ? "app-immersive" : undefined}>
       {!immersive && (
-        <aside className="shell__nav">
-          <div className="shell__brand">AI 试卷生成</div>
+        <aside className="app-nav">
+          <div className="nav-brand">
+            <Icon name="library" className="ic ic-lg" />
+            <div>
+              <b>AI 试卷工坊</b>
+              <i>个人自测工具</i>
+            </div>
+          </div>
 
-          <nav className="shell__menu">
+          <button
+            type="button"
+            className="nav-cta"
+            onClick={() => navigate({ name: "generation" })}
+            disabled={!online}
+            title={!online ? "网络不可用，出卷需联网" : undefined}
+          >
+            <Icon name="plus" />
+            新建出卷
+          </button>
+
+          <nav className="nav-links">
             <button
               type="button"
-              className={route.name === "paperLibrary" ? "is-active" : undefined}
+              className={route.name === "paperLibrary" ? "active" : undefined}
               onClick={() => navigate({ name: "paperLibrary" })}
             >
+              <Icon name="library" />
               试卷库
             </button>
             <button
               type="button"
-              className={route.name === "settings" ? "is-active" : undefined}
+              className={route.name === "settings" ? "active" : undefined}
               onClick={() => navigate({ name: "settings" })}
             >
+              <Icon name="settings" />
               设置
             </button>
           </nav>
 
-          <button
-            type="button"
-            className="shell__new"
-            onClick={() => navigate({ name: "generation" })}
-          >
-            新建出卷
-          </button>
+          <div className="nav-foot">v{__APP_VERSION__} · 本地数据</div>
         </aside>
       )}
 
-      <main className="shell__content">
-        {immersive && (
-          <div className="shell__backbar">
-            <button type="button" onClick={back}>
-              返回
-            </button>
-          </div>
-        )}
-        {renderPage(route)}
-      </main>
+      <main className="app-content">{renderPage(route)}</main>
 
       {!drawerOpen && !immersive && (
         <button
           type="button"
-          className="shell__ai"
+          className="ai-fab"
           onClick={toggleDrawer}
           disabled={!online}
+          aria-label="AI 对话"
           title={!online ? "网络不可用，AI 暂不可用" : undefined}
         >
-          AI 对话
+          <Icon name="sparkles" />
         </button>
       )}
 

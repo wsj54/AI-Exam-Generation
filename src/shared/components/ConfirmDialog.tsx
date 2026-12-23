@@ -1,3 +1,5 @@
+import Modal from "./Modal";
+
 interface Props {
   title: string;
   message: string;
@@ -8,7 +10,7 @@ interface Props {
   onCancel: () => void;
 }
 
-/** 不可逆操作二次确认弹层（INT-P01）：明示后果，确认后才执行。 */
+/** 不可逆操作二次确认（INT-P01）：原型弹窗 + 按钮样式。 */
 export default function ConfirmDialog({
   title,
   message,
@@ -19,23 +21,25 @@ export default function ConfirmDialog({
   onCancel,
 }: Props) {
   return (
-    <div className="overlay" role="presentation">
-      <div className="dialog" role="dialog" aria-modal="true" aria-label={title}>
-        <h3 className="dialog__title">{title}</h3>
-        <p className="dialog__message">{message}</p>
-        <div className="dialog__actions">
+    <Modal
+      title={title}
+      onClose={onCancel}
+      footer={
+        <>
+          <button type="button" className="btn btn-ghost" onClick={onCancel}>
+            {cancelText}
+          </button>
           <button
             type="button"
-            className={danger ? "button--danger" : undefined}
+            className={danger ? "btn btn-danger" : "btn btn-primary"}
             onClick={onConfirm}
           >
             {confirmText}
           </button>
-          <button type="button" onClick={onCancel}>
-            {cancelText}
-          </button>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    >
+      <div className="confirm-text">{message}</div>
+    </Modal>
   );
 }

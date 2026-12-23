@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import ErrorNotice from "@/shared/components/ErrorNotice";
+import Toast from "@/shared/components/Toast";
 import { useSettingsStore } from "@/stores/settings";
 import GlobalSettingsSection from "./GlobalSettingsSection";
 import ModelConfigSection from "./ModelConfigSection";
@@ -31,30 +32,35 @@ export default function SettingsPage() {
 
   if (!loaded && loading) {
     return (
-      <section className="page">
-        <header className="page__header">
-          <h2>设置</h2>
-        </header>
-        <p className="page__hint">加载中…</p>
-      </section>
+      <>
+        <div className="page-head reveal">
+          <div>
+            <h1 className="page-title">设置</h1>
+            <div className="page-sub">模型配置 · 全局显示与播放</div>
+          </div>
+        </div>
+        <div className="card grade-progress reveal">
+          <div className="spinner" />
+          加载中…
+        </div>
+      </>
     );
   }
 
   return (
-    <section className="page">
-      <header className="page__header">
-        <h2>设置</h2>
-      </header>
+    <>
+      <div className="page-head reveal">
+        <div>
+          <h1 className="page-title">设置</h1>
+          <div className="page-sub">模型配置 · 全局显示与播放</div>
+        </div>
+      </div>
 
       {loadError !== null && <ErrorNotice error={loadError} />}
-      {notice !== null && (
-        <p className="settings-notice" role="status">
-          {notice}
-        </p>
-      )}
+      {notice !== null && <Toast message={notice} onDone={() => setNotice(null)} />}
 
       <ModelConfigSection onNotice={handleNotice} />
       <GlobalSettingsSection onNotice={handleNotice} />
-    </section>
+    </>
   );
 }

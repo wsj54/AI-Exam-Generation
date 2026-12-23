@@ -16,27 +16,33 @@ export function filterPapers(papers: PaperSummary[], keyword: string): PaperSumm
 export interface PaperGroup {
   key: string;
   stage: string;
-  subject: string;
   papers: PaperSummary[];
 }
 
-/** 按学习阶段 / 科目分组，保持后端排序（PG-001 EL-103）。 */
+/** 原型学习阶段展示顺序：初中 → 高中 → 大学，其余阶段排在最后。 */
+const STAGE_ORDER = ["初中", "高中", "大学"];
+
+function stageRank(stage: string): number {
+  const index = STAGE_ORDER.indexOf(stage);
+  return index < 0 ? 99 : index;
+}
+
+/** 按学习阶段分组（与原型试卷库一致），组内保持后端排序（PG-001 EL-103）。 */
 export function groupPapers(papers: PaperSummary[]): PaperGroup[] {
   const groups: PaperGroup[] = [];
   const index = new Map<string, PaperGroup>();
 
   for (const paper of papers) {
-    const key = `${paper.stage}||${paper.subject}`;
-    let group = index.get(key);
+    let group = index.get(paper.stage);
     if (!group) {
-      group = { key, stage: paper.stage, subject: paper.subject, papers: [] };
-      index.set(key, group);
+      group = { key: paper.stage, stage: paper.stage, papers: [] };
+      index.set(paper.stage, group);
       groups.push(group);
     }
     group.papers.push(paper);
   }
 
-  return groups;
+  return groups.sort((a, b) => stageRank(a.stage) - stageRank(b.stage));
 }
 
 /** 流程状态标签统一用词（INT-P06）。 */
@@ -46,6 +52,15 @@ export const EXAM_STATUS_LABELS: Record<ExamStatus, string> = {
   grading: "判分中",
   pending: "待判分",
   graded: "已判分",
+};
+
+/** 状态标签配色（与原型 statusTag 一致）。 */
+export const EXAM_STATUS_TAGS: Record<ExamStatus, string> = {
+  answering: "t-primary",
+  submitted: "t-mute",
+  grading: "t-warning",
+  pending: "t-warning",
+  graded: "t-success",
 };
 
 export const QUESTION_TYPE_LABELS: Record<string, string> = {
