@@ -4,7 +4,7 @@
 
 核心不是检索现成试卷，而是由 AI 按你的要求从零生成试卷，并自我核验质量。
 
-> 当前状态：需求整理阶段（尚未开始编码）。技术选型与架构待确定。
+> 当前状态：核心功能已实现大部分，处于 `0.1.0` 预发布阶段（尚未达到 1.0）。
 
 ## 解决什么问题
 
@@ -17,7 +17,16 @@
 - 客观题自动判分，主观题由 AI 判分
 - 交卷后可与 AI 讨论题目、错因，发现误判可当场修正
 
-## 预期功能（摘自需求文档）
+## 技术栈
+
+| 层次 | 选型 |
+| --- | --- |
+| 桌面壳 | Tauri 2 |
+| 前端 | React 19 + TypeScript + Vite + Zustand |
+| 后端 | Rust |
+| 本地存储 | SQLite |
+
+## 主要功能（摘自需求文档）
 
 | 模块 | 说明 |
 | --- | --- |
@@ -41,12 +50,13 @@ VERSION                   # 唯一的版本号来源
 .githooks/pre-push        # 推送 main 前的版本校验钩子
 AGENTS.md                 # 版本管理与推送流程规则
 GLOSSARY.md               # 项目术语表
-docs/
-  01-原始需求/            # 原始需求整理阶段产物
-    RAW_REQUIREMENTS_BRIEF.md
-    INITIAL_REQUIREMENTS.md
-  adr/                    # 架构与流程决策记录
-.agents/skills/           # 配合需求整理流程使用的技能定义
+src/                      # React + TypeScript 前端
+  app/ features/ services/ shared/ stores/ types/
+src-tauri/                # Tauri 2 + Rust 后端
+  src/ ai/ domain/ ipc/ platform/ storage/ tasks/
+prototype/                # 早期 HTML 交互原型（仅供交互参考）
+docs/                     # 需求、设计、架构、开发计划等各阶段文档
+  adr/                    # 版本与流程决策记录
 ```
 
 ## 版本管理
@@ -60,9 +70,9 @@ docs/
 ## 开发状态
 
 - [x] 原始需求整理
-- [ ] 需求分析与技术选型
-- [ ] 原型 / 架构设计
-- [ ] 编码实现
+- [x] 需求分析与技术选型
+- [x] 原型 / 架构设计
+- [ ] 编码实现（进行中，大部分已完成）
 - [ ] 端到端流程验证
 
 ## 许可证
